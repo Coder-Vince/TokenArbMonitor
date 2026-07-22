@@ -12,18 +12,24 @@ database** — it fetches a fresh snapshot, computes, renders, repeats.
 Per xStock, across four 24/7 legs (Kraken spot · Bybit spot · Jupiter DEX · Kraken perp)
 plus a NAV reference:
 
-- **SPREAD** — best cross-venue gap with a route (`K>B` = buy Kraken / sell Bybit).
-  Lights **amber** only when *capturable* (≥0.5% **and** both legs ≥$25k/24h volume);
-  thin-book mirages stay dimmed and tagged.
+- **SPREAD / EXEC** — best cross-venue gap with a route (`K>B` = buy Kraken / sell
+  Bybit). SPREAD is the mid gap (optimistic); **EXEC** is what crossing both books
+  actually pays (buy ask / sell bid — often negative when the gap sits inside the
+  books). Lights **amber** only when *capturable* (EXEC ≥0.5% **and** both legs
+  ≥$25k/24h volume); thin-book mirages stay dimmed and tagged. Gross of fees.
 - **FUND/yr** — perp funding annualized; **cyan** when it clears 10%/yr (carry).
 - **NAVΔ** — token vs underlying share (the AP redemption signal), with a mark:
   `=` cross-confirmed (Jupiter NAV agrees with Kraken perp index), `?` sources disagree,
   `*` stale (underlying market closed).
+- **Signal durations** — tags show how long a signal has been continuously live
+  (`buy J/sell B · 12m`); a one-poll flash is a mirage, a 10-minute streak is real.
+- **Per-venue health dots** (K B J P) in the header — a geo-blocked or down venue
+  shows amber/rose instead of silently dropping legs.
 - Live price cells **flash** green/red on change; header shows a live dot + "updated Ns ago".
 
-**Views** (mirror the CLI `--show`): Common (all 4 venues) · Top spread · NAV drift ·
-All. Plus a **NAV-watch** toggle to include all ~128 Kraken names for token-vs-NAV.
-Columns are sortable.
+**Views** — one table per arb type, each with its own columns and default sort:
+**Spread** (cross-venue) · **NAV** (token vs underlying, all names with an oracle) ·
+**Funding** (perp carry — the one same-venue trade) · **All**. Columns are sortable.
 
 ## Architecture
 
@@ -47,6 +53,7 @@ browser (TanStack Query, polls 8s)
 ```bash
 npm install
 npm run dev        # http://localhost:3000
+npm test           # unit tests for the ported math (vitest)
 ```
 
 `npm run build` → production bundle. Universe config is `src/data/universe.json`
@@ -55,12 +62,16 @@ when venues add listings).
 
 ## Files
 
-- `src/lib/snapshot.ts` — server-only venue fetchers + per-name compute (the port).
-- `src/lib/snapshot.fn.ts` — `getSnapshot` server function + 8s cache. **Not** named
-  `*.server.ts` on purpose: that suffix is denied to the client, but a server fn must be
-  importable by client code (it becomes an RPC stub).
-- `src/components/SpreadTable.tsx` — TanStack Table: columns, colors, live-flash cells.
-- `src/routes/index.tsx` — the dashboard: query polling, header, view toggles.
+- `src/lib/snapshot.ts` — server-only venue fetchers + per-name compute (the port;
+  `buildRows` is the pure, unit-tested half). One deliberate divergence from
+  monitor.py: *capturable* gates on the executable spread, not the mid gap.
+- `src/lib/signals.ts` — signal streak tracking ("live for 12m"), pure & tested.
+- `src/lib/snapshot.fn.ts` — `getSnapshot` server function + 8s cache + streak state.
+  **Not** named `*.server.ts` on purpose: that suffix is denied to the client, but a
+  server fn must be importable by client code (it becomes an RPC stub).
+- `src/components/SpreadTable.tsx` — TanStack Table: per-view column sets, colors,
+  live-flash cells.
+- `src/routes/index.tsx` — the dashboard: query polling, header, tabs, venue dots.
 - `src/routes/__root.tsx` — `QueryClientProvider` in the shell.
 
 ## Not yet (planned)

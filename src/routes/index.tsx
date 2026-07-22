@@ -4,14 +4,16 @@ import { useEffect, useRef, useState } from 'react'
 import { SpreadTable } from '@/components/SpreadTable'
 import type { View } from '@/components/SpreadTable'
 import { getSnapshot } from '@/lib/snapshot.fn'
+import type { Health, Snapshot } from '@/lib/snapshot'
 
 export const Route = createFileRoute('/')({ component: Home })
 
+// One tab per arb type (+ All): each is its own table with its own columns.
 const VIEWS: Array<{ id: View; label: string; hint: string }> = [
-  { id: 'common', label: 'Common', hint: 'on all 4 venues' },
-  { id: 'top', label: 'Top spread', hint: 'widest, capturable first' },
-  { id: 'nav', label: 'NAV drift', hint: 'token vs real share (AP)' },
-  { id: 'all', label: 'All', hint: 'everything logged' },
+  { id: 'spread', label: 'Spread', hint: 'cross-venue tokenized arb' },
+  { id: 'nav', label: 'NAV', hint: 'token vs underlying share (AP lens)' },
+  { id: 'funding', label: 'Funding', hint: 'perp carry — the same-venue trade' },
+  { id: 'all', label: 'All', hint: 'everything logged, all columns' },
 ]
 
 // Ticks once a second on its own — kept tiny so it never re-renders the table.
@@ -84,18 +86,18 @@ function ConnectionBanner({
 
 const HELP_VIEWS: Array<{ label: string; body: string }> = [
   {
-    label: 'Common',
-    body: 'Names quoted on all four venues. The default — the only rows where every cross-venue comparison is meaningful.',
+    label: 'Spread',
+    body: 'Cross-venue tokenized arb: the same xStock priced apart on Kraken / Bybit / Jupiter. EXEC is what crossing both books actually pays (buy ask, sell bid) — SPREAD is the optimistic mid gap. Cross-venue, so it carries transfer risk between legs.',
   },
   {
-    label: 'Top spread',
-    body: 'Every cross-venue gap, widest first. Most of the wide ones are thin-book mirages; check for the thin tag before believing one.',
+    label: 'NAV',
+    body: 'Token vs the real underlying share — every name with a NAV oracle, not just multi-venue ones. Not directly tradeable without Authorized Participant access; this is the redemption-arb lens.',
   },
   {
-    label: 'NAV drift',
-    body: 'Token price vs the real underlying share. Not directly tradeable without Authorized Participant access — this is the redemption-arb lens.',
+    label: 'Funding',
+    body: 'Perp funding carry — the one same-venue trade: short the Kraken perp against long Kraken spot, delta-neutral under one margin engine, collect funding.',
   },
-  { label: 'All', body: 'Everything logged this poll, no filtering.' },
+  { label: 'All', body: 'Everything logged this poll, all columns, no filtering.' },
 ]
 
 function HelpPopover() {
@@ -135,7 +137,7 @@ function HelpPopover() {
       {open && (
         <div className="absolute top-9 left-0 z-20 w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-zinc-700 bg-zinc-900 p-4 text-sm shadow-xl shadow-black/50">
           <p className="mb-3 text-[11px] tracking-wide text-zinc-500 uppercase">
-            Four lenses on one snapshot
+            One table per arb type
           </p>
           <dl className="space-y-2.5">
             {HELP_VIEWS.map((v) => (
@@ -147,20 +149,55 @@ function HelpPopover() {
           </dl>
           <div className="mt-3 space-y-2 border-t border-zinc-800 pt-3 text-zinc-400">
             <p>
-              <span className="font-semibold text-zinc-100">NAV-watch</span> widens the universe from
-              the handful of names quoted on multiple venues to every Kraken name. Only useful
-              alongside NAV drift.
+              Signal tags show how long a signal has been continuously live (e.g.{' '}
+              <span className="text-zinc-300">· 12m</span>) — a spread that persists is real; one
+              that flashes for a poll is a mirage.
             </p>
             <p>
-              <span className="text-cyan-400">Funding carry</span> is the only same-venue signal —
-              short the Kraken perp against long Kraken spot, cross-margined in one engine.{' '}
-              <span className="text-amber-400">SPREAD</span> and NAVΔ are both cross-venue, so they
-              carry transfer risk between legs.
+              All spreads are <span className="font-semibold text-zinc-100">gross of fees</span> —
+              figure ≈0.3–0.6% round-trip (two taker legs, plus any transfer) before a{' '}
+              <span className="text-amber-400">capturable</span> spread is net-positive.
             </p>
           </div>
         </div>
       )}
     </div>
+  )
+}
+
+// Per-venue fetch health — the header must never look healthy while a venue is
+// silently geo-blocked or down (missing legs make the whole table lie).
+const HEALTH_DOT: Record<Health, string> = {
+  ok: 'bg-emerald-400',
+  partial: 'bg-amber-400',
+  down: 'bg-rose-500',
+}
+const HEALTH_TEXT: Record<Health, string> = {
+  ok: 'ok',
+  partial: 'partial — some requests failed',
+  down: 'down — no data this poll (outage or geo-block)',
+}
+
+function VenueDots({ venues }: { venues: Snapshot['venues'] }) {
+  const items: Array<[string, string, Health]> = [
+    ['K', 'Kraken spot', venues.kraken],
+    ['B', 'Bybit spot', venues.bybit],
+    ['J', 'Jupiter DEX', venues.jupiter],
+    ['P', 'Kraken perps', venues.perps],
+  ]
+  return (
+    <span className="inline-flex items-center gap-2">
+      {items.map(([k, name, h]) => (
+        <span
+          key={k}
+          title={`${name}: ${HEALTH_TEXT[h]}`}
+          className="inline-flex cursor-help items-center gap-1 text-[11px] text-zinc-500"
+        >
+          <span className={`inline-block h-1.5 w-1.5 rounded-full ${HEALTH_DOT[h]}`} />
+          {k}
+        </span>
+      ))}
+    </span>
   )
 }
 
@@ -184,8 +221,7 @@ function Stat({
 }
 
 function Home() {
-  const [view, setView] = useState<View>('common')
-  const [navWatch, setNavWatch] = useState(false)
+  const [view, setView] = useState<View>('spread')
   const q = useQuery({
     queryKey: ['snapshot'],
     queryFn: () => getSnapshot(),
@@ -216,6 +252,12 @@ function Home() {
               isFetching={q.isFetching}
               isError={q.isError}
             />
+            {q.data && (
+              <>
+                {' · '}
+                <VenueDots venues={q.data.venues} />
+              </>
+            )}
           </p>
         </div>
         {s && (
@@ -257,19 +299,10 @@ function Home() {
           </button>
         ))}
         <HelpPopover />
-        <label className="ml-2 flex cursor-pointer items-center gap-2 text-sm text-zinc-400 select-none">
-          <input
-            type="checkbox"
-            checked={navWatch}
-            onChange={(e) => setNavWatch(e.target.checked)}
-            className="h-4 w-4 cursor-pointer accent-cyan-500"
-          />
-          NAV-watch <span className="text-zinc-600">(all Kraken names)</span>
-        </label>
       </div>
 
       {q.data ? (
-        <SpreadTable rows={q.data.rows} view={view} navWatch={navWatch} />
+        <SpreadTable rows={q.data.rows} view={view} />
       ) : (
         <div className="rounded-lg border border-zinc-800 px-4 py-16 text-center text-zinc-500">
           {q.isError ? 'could not load snapshot' : 'loading live prices…'}
@@ -278,7 +311,8 @@ function Home() {
 
       <footer className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-600">
         <span>
-          <span className="text-amber-400">SPREAD</span> capturable ≥0.5% &amp; both legs ≥$25k/24h
+          <span className="text-amber-400">EXEC</span> = buy ask / sell bid; capturable ≥0.5% &amp;
+          both legs ≥$25k/24h
         </span>
         <span>
           <span className="text-cyan-400">FUND/yr</span> perp carry ≥10%/yr
@@ -289,6 +323,9 @@ function Home() {
           <span className="text-zinc-300">*</span> stale (market closed)
         </span>
         <span>route K&gt;B = buy Kraken / sell Bybit · polls every 8s</span>
+        <span>
+          gross of fees — figure ≈0.3–0.6% round-trip (two taker legs + transfer) before net
+        </span>
       </footer>
     </div>
   )

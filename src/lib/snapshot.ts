@@ -15,7 +15,7 @@ const SPREAD_THR = 0.5 // spread flagged actionable at/above this %
 const FUNDING_THR = 10 // annualized funding flagged as carry at/above this %
 const UA = 'Mozilla/5.0 tokenarb/monitor'
 
-type UnivEntry = {
+export type UnivEntry = {
   kraken_spot: string | null
   mint: string | null
   jup_liq: number | null
@@ -24,12 +24,18 @@ type UnivEntry = {
 }
 const NAMES = (universeData as { names: Record<string, UnivEntry> }).names
 
+// Per-venue fetch health, surfaced in the header. 'partial' = some chunks of a
+// chunked fetch failed; 'down' = everything failed or zero rows parsed (geo-
+// blocks sometimes return 200 with an empty list, so empty counts as down).
+export type Health = 'ok' | 'partial' | 'down'
+
 export type Row = {
   name: string
   kraken: number | null
   bybit: number | null
   jupiter: number | null
   spot_spread_pct: number | null
+  exec_spread_pct: number | null
   spread_route: string | null
   spread_min_vol: number | null
   nav: number | null
@@ -54,6 +60,7 @@ export type Row = {
 export type Snapshot = {
   ts: string
   rows: Row[]
+  venues: { kraken: Health; bybit: Health; jupiter: Health; perps: Health }
   stats: { names: number; logged: number; capturable: number; carries: number }
 }
 
@@ -73,18 +80,28 @@ async function getJson(url: string): Promise<any> {
   const t = setTimeout(() => ctrl.abort(), 15_000)
   try {
     const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: ctrl.signal })
+    // A geo-block (403/451) or outage must throw, never parse as data.
+    if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`)
     return await res.json()
   } finally {
     clearTimeout(t)
   }
 }
 
+type Fetched<T> = { data: T; health: Health }
+function healthOf(failedChunks: number, totalChunks: number, rows: number): Health {
+  if (failedChunks >= totalChunks || rows === 0) return 'down'
+  return failedChunks > 0 ? 'partial' : 'ok'
+}
+
 // ---- venue fetchers ----
-type KSpot = Record<string, [bid: number, ask: number, vol24hBase: number]>
-async function fetchKrakenSpot(pairs: string[]): Promise<KSpot> {
+export type KSpot = Record<string, [bid: number, ask: number, vol24hBase: number]>
+async function fetchKrakenSpot(pairs: string[]): Promise<Fetched<KSpot>> {
   const out: KSpot = {}
+  const groups = chunk(pairs, 80)
+  let failed = 0
   await Promise.all(
-    chunk(pairs, 80).map(async (grp) => {
+    groups.map(async (grp) => {
       try {
         const d = await getJson(
           `https://api.kraken.com/0/public/Ticker?pair=${grp.join(',')}&asset_class=tokenized_asset`,
@@ -95,16 +112,17 @@ async function fetchKrakenSpot(pairs: string[]): Promise<KSpot> {
           out[k] = [Number(v.b[0]), Number(v.a[0]), Number(v.v[1])]
         }
       } catch {
-        /* partial ok */
+        failed++
       }
     }),
   )
-  return out
+  return { data: out, health: healthOf(failed, groups.length, Object.keys(out).length) }
 }
 
-type Bybit = Record<string, [bid: number, ask: number, turnoverUsd: number]>
-async function fetchBybit(): Promise<Bybit> {
+export type Bybit = Record<string, [bid: number, ask: number, turnoverUsd: number]>
+async function fetchBybit(): Promise<Fetched<Bybit>> {
   const out: Bybit = {}
+  let failed = 0
   try {
     const d = await getJson('https://api.bybit.com/v5/market/tickers?category=spot')
     for (const x of d?.result?.list ?? []) {
@@ -115,16 +133,18 @@ async function fetchBybit(): Promise<Bybit> {
       }
     }
   } catch {
-    /* partial ok */
+    failed = 1
   }
-  return out
+  return { data: out, health: healthOf(failed, 1, Object.keys(out).length) }
 }
 
-type Jup = Record<string, { px: number | null; nav: number | null; nav_ts: string | null }>
-async function fetchJupiter(mints: string[]): Promise<Jup> {
+export type Jup = Record<string, { px: number | null; nav: number | null; nav_ts: string | null }>
+async function fetchJupiter(mints: string[]): Promise<Fetched<Jup>> {
   const out: Jup = {}
+  const groups = chunk(mints, 50)
+  let failed = 0
   await Promise.all(
-    chunk(mints, 50).map(async (grp) => {
+    groups.map(async (grp) => {
       try {
         const d = await getJson(`https://lite-api.jup.ag/price/v3?ids=${grp.join(',')}`)
         for (const mint of Object.keys(d ?? {})) {
@@ -138,16 +158,17 @@ async function fetchJupiter(mints: string[]): Promise<Jup> {
           }
         }
       } catch {
-        /* partial ok */
+        failed++
       }
     }),
   )
-  return out
+  return { data: out, health: healthOf(failed, groups.length, Object.keys(out).length) }
 }
 
-type Perps = Record<string, [mark: number | null, index: number | null, fundingRate: number | null]>
-async function fetchPerps(): Promise<Perps> {
+export type Perps = Record<string, [mark: number | null, index: number | null, fundingRate: number | null]>
+async function fetchPerps(): Promise<Fetched<Perps>> {
   const out: Perps = {}
+  let failed = 0
   try {
     const d = await getJson('https://futures.kraken.com/derivatives/api/v3/tickers')
     for (const x of d?.tickers ?? []) {
@@ -160,9 +181,9 @@ async function fetchPerps(): Promise<Perps> {
       }
     }
   } catch {
-    /* partial ok */
+    failed = 1
   }
-  return out
+  return { data: out, health: healthOf(failed, 1, Object.keys(out).length) }
 }
 
 // ---- the snapshot ----
@@ -171,7 +192,7 @@ export async function computeSnapshot(): Promise<Snapshot> {
   const kpairs = entries.map(([, e]) => e.kraken_spot).filter((x): x is string => !!x)
   const mints = entries.map(([, e]) => e.mint).filter((x): x is string => !!x)
 
-  const [kd, bd, jd, pd] = await Promise.all([
+  const [kf, bf, jf, pf] = await Promise.all([
     fetchKrakenSpot(kpairs),
     fetchBybit(),
     fetchJupiter(mints),
@@ -180,30 +201,62 @@ export async function computeSnapshot(): Promise<Snapshot> {
 
   const now = Date.now()
   const ts = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z')
+  const rows = buildRows(entries, kf.data, bf.data, jf.data, pf.data, now)
+
+  const logged = rows.filter(
+    (r) =>
+      r.spot_spread_pct != null ||
+      (r.perp_mark != null && r.spots >= 1) ||
+      (r.has_nav && r.spots >= 1),
+  )
+  return {
+    ts,
+    rows,
+    venues: { kraken: kf.health, bybit: bf.health, jupiter: jf.health, perps: pf.health },
+    stats: {
+      names: rows.length,
+      logged: logged.length,
+      capturable: rows.filter((r) => r.capturable).length,
+      carries: rows.filter((r) => r.funding_carry).length,
+    },
+  }
+}
+
+// Pure per-name compute, split from the fetching so the ported math is unit-testable.
+export function buildRows(
+  entries: Array<[string, UnivEntry]>,
+  kd: KSpot,
+  bd: Bybit,
+  jd: Jup,
+  pd: Perps,
+  now: number,
+): Row[] {
   const rows: Row[] = []
 
   for (const [name, e] of entries) {
-    const spots: Record<string, [price: number, vol: number]> = {}
+    const spots: Record<string, { mid: number; vol: number; bid: number; ask: number }> = {}
     if (e.kraken_spot && kd[e.kraken_spot]) {
       const [b, a, vb] = kd[e.kraken_spot]
       const mid = (b + a) / 2
-      spots.K = [mid, vb * mid]
+      spots.K = { mid, vol: vb * mid, bid: b, ask: a }
     }
     if (e.bybit && bd[e.bybit]) {
       const [b, a, turn] = bd[e.bybit]
-      spots.B = [(b + a) / 2, turn]
+      spots.B = { mid: (b + a) / 2, vol: turn, bid: b, ask: a }
     }
     const jrec = e.mint ? jd[e.mint] : undefined
     if (jrec && jrec.px != null && (e.jup_liq ?? 0) >= MIN_JUP_LIQ) {
-      spots.J = [jrec.px, e.jup_liq ?? 0]
+      // Jupiter's aggregated price has no book — treat it as both sides.
+      spots.J = { mid: jrec.px, vol: e.jup_liq ?? 0, bid: jrec.px, ask: jrec.px }
     }
 
     const prices: Record<string, number> = {}
-    for (const k of Object.keys(spots)) prices[k] = spots[k][0]
+    for (const k of Object.keys(spots)) prices[k] = spots[k].mid
     const priceVals = Object.values(prices)
 
-    // spread with outlier guard
+    // spread with outlier guard (venue selection stays on mids, as in monitor.py)
     let spread_pct: number | null = null
+    let exec_spread_pct: number | null = null
     let spread_route: string | null = null
     let spread_min_vol: number | null = null
     if (priceVals.length >= 2) {
@@ -221,7 +274,12 @@ export async function computeSnapshot(): Promise<Snapshot> {
         if (lo[1] > 0) {
           spread_pct = ((hi[1] - lo[1]) / lo[1]) * 100
           spread_route = `${lo[0]}>${hi[0]}`
-          spread_min_vol = Math.min(spots[lo[0]][1], spots[hi[0]][1])
+          spread_min_vol = Math.min(spots[lo[0]].vol, spots[hi[0]].vol)
+          // What crossing both books actually pays: buy at the cheap venue's ask,
+          // sell at the rich venue's bid. Negative = the mid gap is inside the books.
+          const buyAsk = spots[lo[0]].ask
+          const sellBid = spots[hi[0]].bid
+          if (buyAsk > 0) exec_spread_pct = ((sellBid - buyAsk) / buyAsk) * 100
         }
       }
     }
@@ -271,7 +329,9 @@ export async function computeSnapshot(): Promise<Snapshot> {
     // display helpers (mirror print_table)
     const thin =
       spread_pct != null && (spread_min_vol == null || spread_min_vol < MIN_VOL_USD)
-    const capturable = spread_pct != null && spread_pct >= SPREAD_THR && !thin
+    // Diverges from monitor.py on purpose: capturable gates on the EXECUTABLE
+    // spread (cross both books), not the mid gap. TODO port back to monitor.py.
+    const capturable = exec_spread_pct != null && exec_spread_pct >= SPREAD_THR && !thin
     const suspect = nav_xcheck_pct != null && Math.abs(nav_xcheck_pct) > NAV_XCHECK_TOL
     let nav_mark: Row['nav_mark'] = ''
     if (nav_gap_pct != null) {
@@ -285,6 +345,7 @@ export async function computeSnapshot(): Promise<Snapshot> {
       bybit: prices.B ?? null,
       jupiter: prices.J ?? null,
       spot_spread_pct: spread_pct,
+      exec_spread_pct,
       spread_route,
       spread_min_vol,
       nav,
@@ -306,20 +367,5 @@ export async function computeSnapshot(): Promise<Snapshot> {
     })
   }
 
-  const logged = rows.filter(
-    (r) =>
-      r.spot_spread_pct != null ||
-      (r.perp_mark != null && r.spots >= 1) ||
-      (r.has_nav && r.spots >= 1),
-  )
-  return {
-    ts,
-    rows,
-    stats: {
-      names: rows.length,
-      logged: logged.length,
-      capturable: rows.filter((r) => r.capturable).length,
-      carries: rows.filter((r) => r.funding_carry).length,
-    },
-  }
+  return rows
 }

@@ -6,37 +6,36 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table'
-import type { SortingFn, SortingState } from '@tanstack/react-table'
-import type { Row } from '@/lib/snapshot'
-import { fmt, signed } from '@/lib/format'
+import type { ColumnDef, SortingFn, SortingState } from '@tanstack/react-table'
+import type { LiveRow } from '@/lib/snapshot.fn'
+import { dur, fmt, signed } from '@/lib/format'
 
-export type View = 'common' | 'top' | 'nav' | 'all'
+// One table per arb type (not lenses over one wide table): each gets its own
+// columns, row filter, and default sort.
+export type View = 'spread' | 'nav' | 'funding' | 'all'
 
-function isLogged(r: Row, navWatch: boolean): boolean {
-  return (
-    r.spot_spread_pct != null ||
-    (r.perp_mark != null && r.spots >= 1) ||
-    (navWatch && r.has_nav && r.spots >= 1)
+function selectRows(rows: LiveRow[], view: View): LiveRow[] {
+  if (view === 'spread') return rows.filter((r) => r.spot_spread_pct != null)
+  if (view === 'nav') return rows.filter((r) => r.nav_gap_pct != null)
+  if (view === 'funding') return rows.filter((r) => r.perp_mark != null || r.funding_pct_yr != null)
+  // all: everything logged this poll, NAV-only names included
+  return rows.filter(
+    (r) =>
+      r.spot_spread_pct != null ||
+      (r.perp_mark != null && r.spots >= 1) ||
+      (r.has_nav && r.spots >= 1),
   )
 }
 
-function selectRows(rows: Row[], view: View, navWatch: boolean): Row[] {
-  const logged = rows.filter((r) => isLogged(r, navWatch))
-  if (view === 'common') return rows.filter((r) => r.legs === 4)
-  if (view === 'top') return logged.filter((r) => r.spot_spread_pct != null)
-  if (view === 'nav') return logged.filter((r) => r.nav_gap_pct != null)
-  return logged
-}
-
 const DEFAULT_SORT: Record<View, SortingState> = {
-  common: [{ id: 'spot_spread_pct', desc: true }],
-  top: [{ id: 'spot_spread_pct', desc: true }],
+  spread: [{ id: 'exec_spread_pct', desc: true }],
   nav: [{ id: 'nav_gap_pct', desc: true }],
-  all: [{ id: 'spot_spread_pct', desc: true }],
+  funding: [{ id: 'funding_pct_yr', desc: true }],
+  all: [{ id: 'exec_spread_pct', desc: true }],
 }
 
 // sort by absolute value, nulls last
-const absSort: SortingFn<Row> = (a, b, id) => {
+const absSort: SortingFn<LiveRow> = (a, b, id) => {
   const av = a.getValue<number | null>(id)
   const bv = b.getValue<number | null>(id)
   const an = av == null ? -Infinity : Math.abs(av)
@@ -78,109 +77,126 @@ function LiveNum({ value, nd = 2 }: { value: number | null; nd?: number }) {
   return <span className={cls}>{fmt(value, nd)}</span>
 }
 
-const col = createColumnHelper<Row>()
+const col = createColumnHelper<LiveRow>()
 
-const columns = [
-  col.accessor('name', {
-    header: 'NAME',
-    cell: (c) => <span className="font-semibold text-zinc-100">{c.getValue()}</span>,
-    sortingFn: 'alphanumeric',
-  }),
-  col.accessor('kraken', {
-    header: 'KRKN',
-    cell: (c) => <LiveNum value={c.getValue()} />,
-  }),
-  col.accessor('bybit', {
-    header: 'BYBIT',
-    cell: (c) => <LiveNum value={c.getValue()} />,
-  }),
-  col.accessor('jupiter', {
-    header: 'JUP',
-    cell: (c) => <LiveNum value={c.getValue()} />,
-  }),
-  col.accessor('spot_spread_pct', {
-    header: 'SPREAD',
-    sortingFn: absSort,
-    cell: (c) => {
-      const r = c.row.original
-      const v = c.getValue()
-      if (v == null) return <span className="text-zinc-600">n/a</span>
-      const cls = r.capturable ? 'text-amber-400 font-semibold' : 'text-zinc-500'
-      return <span className={cls}>{signed(v, 3)}%</span>
-    },
-  }),
-  col.accessor('spread_route', {
-    header: 'rt',
-    enableSorting: false,
-    cell: (c) => <span className="text-fuchsia-400/80 text-xs">{c.getValue() ?? ''}</span>,
-  }),
-  col.accessor('nav', {
-    header: 'NAV',
-    cell: (c) => <LiveNum value={c.getValue()} />,
-  }),
-  col.accessor('nav_gap_pct', {
-    header: 'NAVΔ',
-    sortingFn: absSort,
-    cell: (c) => {
-      const r = c.row.original
-      const v = c.getValue()
-      if (v == null) return <span className="text-zinc-600">n/a</span>
-      const dim = r.nav_stale || r.nav_mark === '?'
-      const cls = dim ? 'text-zinc-500' : Math.abs(v) < 0.5 ? 'text-emerald-400' : 'text-amber-400'
-      return (
-        <span className={cls}>
-          {signed(v, 2)}%<span className="text-zinc-500">{r.nav_mark}</span>
-        </span>
-      )
-    },
-  }),
-  col.accessor('perp_mark', {
-    header: 'PERP',
-    cell: (c) => <LiveNum value={c.getValue()} />,
-  }),
-  col.accessor('funding_pct_yr', {
-    header: 'FUND/yr',
-    sortingFn: absSort,
-    cell: (c) => {
-      const r = c.row.original
-      const v = c.getValue()
-      if (v == null) return <span className="text-zinc-600">n/a</span>
-      const cls = r.funding_carry ? 'text-cyan-400 font-medium' : 'text-zinc-500'
-      return <span className={cls}>{signed(v, 1)}%</span>
-    },
-  }),
-  col.accessor('basis_pct', {
-    header: 'BASIS',
-    cell: (c) => {
-      const v = c.getValue()
-      return v == null ? (
-        <span className="text-zinc-600">n/a</span>
-      ) : (
-        <span className="text-zinc-400">{signed(v, 2)}%</span>
-      )
-    },
-  }),
-  col.display({
+// "seen for" suffix on a signal tag — since is epoch ms or null
+const seenFor = (since: number | null) => (since != null ? ` · ${dur(Date.now() - since)}` : '')
+
+// ---- shared column pool ----
+const cName = col.accessor('name', {
+  header: 'NAME',
+  cell: (c) => <span className="font-semibold text-zinc-100">{c.getValue()}</span>,
+  sortingFn: 'alphanumeric',
+})
+const cKraken = col.accessor('kraken', {
+  header: 'KRKN',
+  cell: (c) => <LiveNum value={c.getValue()} />,
+})
+const cBybit = col.accessor('bybit', {
+  header: 'BYBIT',
+  cell: (c) => <LiveNum value={c.getValue()} />,
+})
+const cJup = col.accessor('jupiter', {
+  header: 'JUP',
+  cell: (c) => <LiveNum value={c.getValue()} />,
+})
+const cSpread = col.accessor('spot_spread_pct', {
+  header: 'SPREAD',
+  sortingFn: absSort,
+  cell: (c) => {
+    const v = c.getValue()
+    if (v == null) return <span className="text-zinc-600">n/a</span>
+    return <span className="text-zinc-500">{signed(v, 3)}%</span>
+  },
+})
+const cExec = col.accessor('exec_spread_pct', {
+  header: 'EXEC',
+  sortingFn: absSort,
+  cell: (c) => {
+    const r = c.row.original
+    const v = c.getValue()
+    if (v == null) return <span className="text-zinc-600">n/a</span>
+    const cls = r.capturable ? 'text-amber-400 font-semibold' : 'text-zinc-500'
+    return <span className={cls}>{signed(v, 3)}%</span>
+  },
+})
+const cRoute = col.accessor('spread_route', {
+  header: 'rt',
+  enableSorting: false,
+  cell: (c) => <span className="text-fuchsia-400/80 text-xs">{c.getValue() ?? ''}</span>,
+})
+const cNav = col.accessor('nav', {
+  header: 'NAV',
+  cell: (c) => <LiveNum value={c.getValue()} />,
+})
+const cNavGap = col.accessor('nav_gap_pct', {
+  header: 'NAVΔ',
+  sortingFn: absSort,
+  cell: (c) => {
+    const r = c.row.original
+    const v = c.getValue()
+    if (v == null) return <span className="text-zinc-600">n/a</span>
+    const dim = r.nav_stale || r.nav_mark === '?'
+    const cls = dim ? 'text-zinc-500' : Math.abs(v) < 0.5 ? 'text-emerald-400' : 'text-amber-400'
+    return (
+      <span className={cls}>
+        {signed(v, 2)}%<span className="text-zinc-500">{r.nav_mark}</span>
+      </span>
+    )
+  },
+})
+const cPerp = col.accessor('perp_mark', {
+  header: 'PERP',
+  cell: (c) => <LiveNum value={c.getValue()} />,
+})
+const cFundYr = col.accessor('funding_pct_yr', {
+  header: 'FUND/yr',
+  sortingFn: absSort,
+  cell: (c) => {
+    const r = c.row.original
+    const v = c.getValue()
+    if (v == null) return <span className="text-zinc-600">n/a</span>
+    const cls = r.funding_carry ? 'text-cyan-400 font-medium' : 'text-zinc-500'
+    return <span className={cls}>{signed(v, 1)}%</span>
+  },
+})
+const cBasis = col.accessor('basis_pct', {
+  header: 'BASIS',
+  cell: (c) => {
+    const v = c.getValue()
+    return v == null ? (
+      <span className="text-zinc-600">n/a</span>
+    ) : (
+      <span className="text-zinc-400">{signed(v, 2)}%</span>
+    )
+  },
+})
+
+// SIGNAL column, scoped to the arb type it sits next to.
+function signalCol(kind: 'spread' | 'carry' | 'both') {
+  return col.display({
     id: 'signal',
     header: 'SIGNAL',
     cell: (c) => {
       const r = c.row.original
       const tags: Array<{ t: string; cls: string; help: string }> = []
-      if (r.capturable && r.spread_route) {
-        const [from, , to] = r.spread_route
-        tags.push({
-          t: `buy ${from}/sell ${to}`,
-          cls: 'bg-amber-400/15 text-amber-300 ring-amber-400/30',
-          help: `Capturable: buy on ${VENUE[from] ?? from}, sell on ${VENUE[to] ?? to}. Both legs clear $25k/24h.`,
-        })
-      } else if (r.spot_spread_pct != null && r.spot_spread_pct >= 0.5 && r.thin) {
-        const thin = thinTag(r.spread_min_vol)
-        tags.push({ ...thin, cls: 'bg-zinc-700/40 text-zinc-400 ring-zinc-600/40' })
+      if (kind !== 'carry') {
+        if (r.capturable && r.spread_route) {
+          const [from, , to] = r.spread_route
+          tags.push({
+            t: `buy ${from}/sell ${to}${seenFor(r.capturable_since)}`,
+            cls: 'bg-amber-400/15 text-amber-300 ring-amber-400/30',
+            help: `Capturable: buy on ${VENUE[from] ?? from}, sell on ${VENUE[to] ?? to}. Both legs clear $25k/24h. Gross of fees.`,
+          })
+        } else if (r.spot_spread_pct != null && r.spot_spread_pct >= 0.5 && r.thin) {
+          const thin = thinTag(r.spread_min_vol)
+          tags.push({ ...thin, cls: 'bg-zinc-700/40 text-zinc-400 ring-zinc-600/40' })
+        }
       }
-      if (r.funding_carry && r.funding_pct_yr != null) {
+      if (kind !== 'spread' && r.funding_carry && r.funding_pct_yr != null) {
         const short = r.funding_pct_yr > 0
         tags.push({
-          t: short ? 'short perp/long spot' : 'long perp/short spot',
+          t: `${short ? 'short perp/long spot' : 'long perp/short spot'}${seenFor(r.carry_since)}`,
           cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
           help: `Funding carry ≥10%/yr: ${
             short ? 'shorts are paid' : 'longs are paid'
@@ -201,8 +217,30 @@ const columns = [
         </div>
       )
     },
-  }),
-]
+  })
+}
+
+// ---- per-view column sets ----
+const COLUMNS: Record<View, ColumnDef<LiveRow, any>[]> = {
+  spread: [cName, cKraken, cBybit, cJup, cSpread, cExec, cRoute, signalCol('spread')],
+  nav: [cName, cKraken, cJup, cNav, cNavGap],
+  funding: [cName, cKraken, cPerp, cFundYr, cBasis, signalCol('carry')],
+  all: [
+    cName,
+    cKraken,
+    cBybit,
+    cJup,
+    cSpread,
+    cExec,
+    cRoute,
+    cNav,
+    cNavGap,
+    cPerp,
+    cFundYr,
+    cBasis,
+    signalCol('both'),
+  ],
+}
 
 // hover tooltips for the abbreviated headers
 const HELP: Record<string, string> = {
@@ -210,27 +248,21 @@ const HELP: Record<string, string> = {
   kraken: 'Kraken spot — mid of best bid/ask',
   bybit: 'Bybit spot — mid of best bid/ask',
   jupiter: 'Jupiter DEX (Solana) — aggregated USD price',
-  spot_spread_pct: 'Best cross-venue spread. Amber = capturable (≥0.5% & both legs ≥$25k/24h)',
+  spot_spread_pct: 'Mid-price gap between the two venues (the optimistic number)',
+  exec_spread_pct:
+    'Executable spread: buy at the cheap venue’s ask, sell at the rich venue’s bid — what you’d actually cross. Amber = capturable (≥0.5% & both legs ≥$25k/24h). Gross of fees.',
   spread_route: 'Route: buy the first venue, sell the second',
   nav: 'Underlying share price (NAV), from the Jupiter oracle',
   nav_gap_pct: 'Token vs real share.  = cross-confirmed · ? sources disagree · * stale',
   perp_mark: 'Kraken perpetual mark price',
   funding_pct_yr: 'Perp funding, annualized. Cyan = carry ≥10%/yr',
   basis_pct: 'Perp mark vs spot (delta-neutral hedge quality)',
-  signal: 'Suggested action',
+  signal: 'Suggested action · how long it has been live',
 }
 
 const isLeft = (id: string) => id === 'name' || id === 'signal'
 
-export function SpreadTable({
-  rows,
-  view,
-  navWatch,
-}: {
-  rows: Row[]
-  view: View
-  navWatch: boolean
-}) {
+export function SpreadTable({ rows, view }: { rows: LiveRow[]; view: View }) {
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORT[view])
   // reset sort to the view's default when the view changes
   const lastView = useRef(view)
@@ -241,10 +273,10 @@ export function SpreadTable({
     }
   }, [view])
 
-  const data = useMemo(() => selectRows(rows, view, navWatch), [rows, view, navWatch])
+  const data = useMemo(() => selectRows(rows, view), [rows, view])
   const table = useReactTable({
     data,
-    columns,
+    columns: COLUMNS[view],
     state: { sorting },
     onSortingChange: setSorting,
     getRowId: (r) => r.name,
@@ -312,7 +344,7 @@ export function SpreadTable({
           ))}
           {data.length === 0 && (
             <tr>
-              <td colSpan={columns.length} className="px-3 py-8 text-center text-zinc-500">
+              <td colSpan={COLUMNS[view].length} className="px-3 py-8 text-center text-zinc-500">
                 no rows for this view
               </td>
             </tr>
