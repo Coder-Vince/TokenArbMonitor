@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   createColumnHelper,
   flexRender,
@@ -201,7 +201,7 @@ export function SpreadTable({
     }
   }, [view])
 
-  const data = selectRows(rows, view, navWatch)
+  const data = useMemo(() => selectRows(rows, view, navWatch), [rows, view, navWatch])
   const table = useReactTable({
     data,
     columns,

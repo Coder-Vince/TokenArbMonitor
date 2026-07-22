@@ -14,6 +14,32 @@ const VIEWS: Array<{ id: View; label: string; hint: string }> = [
   { id: 'all', label: 'All', hint: 'everything logged' },
 ]
 
+// Ticks once a second on its own — kept tiny so it never re-renders the table.
+function UpdatedAgo({
+  updatedAt,
+  isFetching,
+  isError,
+}: {
+  updatedAt: number
+  isFetching: boolean
+  isError: boolean
+}) {
+  const [, setTick] = useState(0)
+  useEffect(() => {
+    const i = setInterval(() => setTick((t) => t + 1), 1_000)
+    return () => clearInterval(i)
+  }, [])
+  if (isError) return <span className="text-rose-400">fetch error — retrying…</span>
+  if (!updatedAt) return <>loading…</>
+  const ago = Math.round((Date.now() - updatedAt) / 1000)
+  const stale = ago > 25
+  return (
+    <span className={stale ? 'text-amber-400' : 'text-zinc-400'}>
+      updated {ago}s ago{isFetching ? ' · refreshing…' : ''}
+    </span>
+  )
+}
+
 function Stat({ label, value, tone }: { label: string; value: number | string; tone?: string }) {
   return (
     <div className="flex flex-col">
@@ -33,22 +59,11 @@ function Home() {
     refetchOnWindowFocus: false,
   })
 
-  // re-render every second so the "updated Ns ago" counter ticks
-  const [, setNow] = useState(0)
-  useEffect(() => {
-    const i = setInterval(() => setNow((n) => n + 1), 1_000)
-    return () => clearInterval(i)
-  }, [])
-
-  const ago = q.dataUpdatedAt ? Math.round((Date.now() - q.dataUpdatedAt) / 1000) : null
-  const stale = ago != null && ago > 25
   const dot = q.isError
     ? 'bg-rose-500'
     : q.isFetching
       ? 'bg-amber-400 animate-pulse'
-      : stale
-        ? 'bg-amber-500'
-        : 'bg-emerald-400 animate-pulse'
+      : 'bg-emerald-400 animate-pulse'
   const s = q.data?.stats
 
   return (
@@ -62,15 +77,11 @@ function Home() {
           <p className="mt-1 text-sm text-zinc-500">
             Live xStock spreads across{' '}
             <span className="text-zinc-400">Kraken · Bybit · Jupiter · Kraken perp</span> + NAV.{' '}
-            {q.isError ? (
-              <span className="text-rose-400">fetch error — retrying…</span>
-            ) : ago != null ? (
-              <span className={stale ? 'text-amber-400' : 'text-zinc-400'}>
-                updated {ago}s ago{q.isFetching ? ' · refreshing…' : ''}
-              </span>
-            ) : (
-              'loading…'
-            )}
+            <UpdatedAgo
+              updatedAt={q.dataUpdatedAt}
+              isFetching={q.isFetching}
+              isError={q.isError}
+            />
           </p>
         </div>
         {s && (
