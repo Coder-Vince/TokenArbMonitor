@@ -1,5 +1,6 @@
 export function fmt(x: number | null | undefined, nd = 2): string {
-  return x == null || !Number.isFinite(x) ? 'n/a' : x.toFixed(nd)
+  if (x == null || !Number.isFinite(x)) return 'n/a'
+  return x.toLocaleString('en-US', { minimumFractionDigits: nd, maximumFractionDigits: nd })
 }
 
 export function signed(x: number | null | undefined, nd = 2): string {

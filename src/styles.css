@@ -43,3 +43,11 @@ body {
   animation: flashDown 0.75s ease-out;
   border-radius: 3px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-up,
+  .flash-down,
+  .animate-pulse {
+    animation: none;
+  }
+}

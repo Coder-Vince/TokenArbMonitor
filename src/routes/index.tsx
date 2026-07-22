@@ -40,9 +40,19 @@ function UpdatedAgo({
   )
 }
 
-function Stat({ label, value, tone }: { label: string; value: number | string; tone?: string }) {
+function Stat({
+  label,
+  value,
+  tone,
+  help,
+}: {
+  label: string
+  value: number | string
+  tone?: string
+  help?: string
+}) {
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col" title={help}>
       <span className={`text-lg font-semibold tabular-nums ${tone ?? 'text-zinc-100'}`}>{value}</span>
       <span className="text-[11px] uppercase tracking-wide text-zinc-500">{label}</span>
     </div>
@@ -67,7 +77,7 @@ function Home() {
   const s = q.data?.stats
 
   return (
-    <div className="min-h-screen bg-zinc-950 px-4 py-5 text-zinc-200 sm:px-8">
+    <div className="mx-auto min-h-screen max-w-[1800px] bg-zinc-950 px-4 py-5 text-zinc-200 sm:px-8">
       <header className="mb-5 flex flex-col gap-4 border-b border-zinc-800 pb-5 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-zinc-50">
@@ -86,10 +96,20 @@ function Home() {
         </div>
         {s && (
           <div className="flex gap-6">
-            <Stat label="names" value={s.names} />
-            <Stat label="logged" value={s.logged} />
-            <Stat label="capturable" value={s.capturable} tone="text-amber-400" />
-            <Stat label="carries" value={s.carries} tone="text-cyan-400" />
+            <Stat label="names" value={s.names} help="Total xStocks in the universe" />
+            <Stat label="logged" value={s.logged} help="Names with ≥1 comparable venue this poll" />
+            <Stat
+              label="capturable"
+              value={s.capturable}
+              tone={s.capturable > 0 ? 'text-amber-400' : 'text-zinc-500'}
+              help="Spreads ≥0.5% with both legs ≥$25k/24h"
+            />
+            <Stat
+              label="carries"
+              value={s.carries}
+              tone={s.carries > 0 ? 'text-cyan-400' : 'text-zinc-500'}
+              help="Perp funding ≥10%/yr (annualized)"
+            />
           </div>
         )}
       </header>
@@ -100,7 +120,8 @@ function Home() {
             key={v.id}
             onClick={() => setView(v.id)}
             title={v.hint}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+            aria-pressed={view === v.id}
+            className={`cursor-pointer rounded-md px-3 py-1.5 text-sm font-medium transition-colors select-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none ${
               view === v.id
                 ? 'bg-zinc-100 text-zinc-900'
                 : 'bg-zinc-800/60 text-zinc-300 hover:bg-zinc-700/60'
@@ -109,12 +130,12 @@ function Home() {
             {v.label}
           </button>
         ))}
-        <label className="ml-2 flex cursor-pointer items-center gap-2 text-sm text-zinc-400">
+        <label className="ml-2 flex cursor-pointer items-center gap-2 text-sm text-zinc-400 select-none">
           <input
             type="checkbox"
             checked={navWatch}
             onChange={(e) => setNavWatch(e.target.checked)}
-            className="h-4 w-4 accent-cyan-500"
+            className="h-4 w-4 cursor-pointer accent-cyan-500"
           />
           NAV-watch <span className="text-zinc-600">(all Kraken names)</span>
         </label>

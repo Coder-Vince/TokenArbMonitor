@@ -182,6 +182,24 @@ const columns = [
   }),
 ]
 
+// hover tooltips for the abbreviated headers
+const HELP: Record<string, string> = {
+  name: 'Ticker',
+  kraken: 'Kraken spot — mid of best bid/ask',
+  bybit: 'Bybit spot — mid of best bid/ask',
+  jupiter: 'Jupiter DEX (Solana) — aggregated USD price',
+  spot_spread_pct: 'Best cross-venue spread. Amber = capturable (≥0.5% & both legs ≥$25k/24h)',
+  spread_route: 'Route: buy the first venue, sell the second',
+  nav: 'Underlying share price (NAV), from the Jupiter oracle',
+  nav_gap_pct: 'Token vs real share.  = cross-confirmed · ? sources disagree · * stale',
+  perp_mark: 'Kraken perpetual mark price',
+  funding_pct_yr: 'Perp funding, annualized. Cyan = carry ≥10%/yr',
+  basis_pct: 'Perp mark vs spot (delta-neutral hedge quality)',
+  signal: 'Suggested action',
+}
+
+const isLeft = (id: string) => id === 'name' || id === 'signal'
+
 export function SpreadTable({
   rows,
   view,
@@ -218,26 +236,38 @@ export function SpreadTable({
         <thead className="sticky top-0 bg-zinc-900/95 backdrop-blur">
           {table.getHeaderGroups().map((hg) => (
             <tr key={hg.id} className="border-b border-zinc-800 text-left">
-              {hg.headers.map((h) => (
-                <th
-                  key={h.id}
-                  onClick={h.column.getToggleSortingHandler()}
-                  className={`px-3 py-2 text-[11px] font-medium tracking-wide text-zinc-400 ${
-                    h.column.getCanSort() ? 'cursor-pointer select-none hover:text-zinc-200' : ''
-                  } ${h.column.id === 'name' || h.column.id === 'signal' ? 'text-left' : 'text-right'}`}
-                >
-                  <span
-                    className={
-                      h.column.id === 'name' || h.column.id === 'signal'
-                        ? 'inline-flex items-center gap-1'
-                        : 'inline-flex w-full items-center justify-end gap-1'
+              {hg.headers.map((h) => {
+                const sorted = h.column.getIsSorted()
+                const canSort = h.column.getCanSort()
+                return (
+                  <th
+                    key={h.id}
+                    onClick={h.column.getToggleSortingHandler()}
+                    title={HELP[h.column.id]}
+                    aria-sort={
+                      sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : 'none'
                     }
+                    className={`px-3 py-2 text-[11px] font-medium tracking-wide text-zinc-400 transition-colors ${
+                      canSort ? 'cursor-pointer select-none hover:bg-zinc-800/50 hover:text-zinc-200' : ''
+                    } ${isLeft(h.column.id) ? 'text-left' : 'text-right'}`}
                   >
-                    {flexRender(h.column.columnDef.header, h.getContext())}
-                    {{ asc: '▲', desc: '▼' }[h.column.getIsSorted() as string] ?? ''}
-                  </span>
-                </th>
-              ))}
+                    <span
+                      className={
+                        isLeft(h.column.id)
+                          ? 'inline-flex items-center gap-1'
+                          : 'inline-flex w-full items-center justify-end gap-1'
+                      }
+                    >
+                      {flexRender(h.column.columnDef.header, h.getContext())}
+                      {canSort && (
+                        <span className={sorted ? 'text-zinc-300' : 'text-zinc-700'}>
+                          {sorted === 'asc' ? '▲' : sorted === 'desc' ? '▼' : '↕'}
+                        </span>
+                      )}
+                    </span>
+                  </th>
+                )
+              })}
             </tr>
           ))}
         </thead>
