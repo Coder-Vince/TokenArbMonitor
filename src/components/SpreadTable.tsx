@@ -44,6 +44,23 @@ const absSort: SortingFn<Row> = (a, b, id) => {
   return an - bn
 }
 
+const VENUE: Record<string, string> = { K: 'Kraken', B: 'Bybit', J: 'Jupiter' }
+
+// Thinnest leg's 24h volume, as a tag. Two cases the naive `$${vol/1000}k` got
+// wrong: a sub-$1k book rounds to "$0k", and a null volume (snapshot.ts treats
+// unknown as thin) claimed a number the data never gave us. The bare "?" needs
+// a tooltip — it means something different from the "?" on the NAVΔ mark.
+function thinTag(vol: number | null): { t: string; help: string } {
+  const why = 'Wide spread, but not capturable: '
+  if (vol == null) return { t: 'thin ?', help: `${why}a leg reports no 24h volume.` }
+  if (vol < 1_000)
+    return { t: 'thin <$1k', help: `${why}the thinnest leg trades under $1,000/24h.` }
+  return {
+    t: `thin $${Math.round(vol / 1_000).toLocaleString('en-US')}k`,
+    help: `${why}the thinnest leg trades $${Math.round(vol).toLocaleString('en-US')}/24h, under the $25k gate.`,
+  }
+}
+
 // A number cell that briefly flashes green/red when its value changes (live feel).
 function LiveNum({ value, nd = 2 }: { value: number | null; nd?: number }) {
   const prev = useRef<number | null>(null)
@@ -148,22 +165,26 @@ const columns = [
     header: 'SIGNAL',
     cell: (c) => {
       const r = c.row.original
-      const tags: Array<{ t: string; cls: string }> = []
+      const tags: Array<{ t: string; cls: string; help: string }> = []
       if (r.capturable && r.spread_route) {
+        const [from, , to] = r.spread_route
         tags.push({
-          t: `buy ${r.spread_route[0]}/sell ${r.spread_route[2]}`,
+          t: `buy ${from}/sell ${to}`,
           cls: 'bg-amber-400/15 text-amber-300 ring-amber-400/30',
+          help: `Capturable: buy on ${VENUE[from] ?? from}, sell on ${VENUE[to] ?? to}. Both legs clear $25k/24h.`,
         })
       } else if (r.spot_spread_pct != null && r.spot_spread_pct >= 0.5 && r.thin) {
-        tags.push({
-          t: `thin $${Math.round((r.spread_min_vol ?? 0) / 1000)}k`,
-          cls: 'bg-zinc-700/40 text-zinc-400 ring-zinc-600/40',
-        })
+        const thin = thinTag(r.spread_min_vol)
+        tags.push({ ...thin, cls: 'bg-zinc-700/40 text-zinc-400 ring-zinc-600/40' })
       }
       if (r.funding_carry && r.funding_pct_yr != null) {
+        const short = r.funding_pct_yr > 0
         tags.push({
-          t: r.funding_pct_yr > 0 ? 'short perp/long spot' : 'long perp/short spot',
+          t: short ? 'short perp/long spot' : 'long perp/short spot',
           cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
+          help: `Funding carry ≥10%/yr: ${
+            short ? 'shorts are paid' : 'longs are paid'
+          }. Delta-neutral, both legs on Kraken under one margin engine.`,
         })
       }
       return (
@@ -171,7 +192,8 @@ const columns = [
           {tags.map((tag, i) => (
             <span
               key={i}
-              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${tag.cls}`}
+              title={tag.help}
+              className={`cursor-help rounded px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${tag.cls}`}
             >
               {tag.t}
             </span>
