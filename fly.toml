@@ -1,0 +1,29 @@
+# Fly.io config for TokenArb Monitor.
+#
+# REGION IS NOT COSMETIC. Kraken's xStock endpoints are EEA-gated and Bybit
+# geo-restricts too, so a US region can return partial or empty venue data
+# while the app still looks healthy. Keep this in the EU: ams (Amsterdam),
+# fra (Frankfurt), mad (Madrid), cdg (Paris).
+app = "tokenarb-monitor"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  # Sleeps when nobody is watching, wakes on request (~1-2s cold start). An open
+  # dashboard polls every 8s, so it stays up while in use.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  # Keep this at ONE machine (`fly scale count 1`). The snapshot cache in
+  # src/lib/snapshot.fn.ts is a module-level variable, so each extra machine
+  # gets its own cache and multiplies the API calls hitting Kraken/Bybit/
+  # Jupiter from one egress IP.
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
