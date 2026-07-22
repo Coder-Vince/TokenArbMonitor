@@ -1,4 +1,7 @@
-# Build stage — needs devDependencies (vite, tailwind, esbuild) and postinstall
+# Only needed for container hosts (Fly, Koyeb, Railway). Vercel ignores this and
+# builds via Nitro's Vercel preset instead.
+
+# Build stage — needs devDependencies (vite, nitro, tailwind) and postinstall
 # scripts, since esbuild/lightningcss fetch platform binaries.
 FROM node:22-slim AS build
 WORKDIR /app
@@ -7,15 +10,12 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-# Runtime stage — the SSR bundle still imports react, @tanstack/*, h3-v2 and
-# seroval at runtime, so node_modules is required; it is not a standalone file.
+# Runtime stage — Nitro bundles everything into .output (only node: builtins are
+# imported), so there is no node_modules and no install step here.
 FROM node:22-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
-COPY --from=build /app/dist ./dist
-COPY serve.js ./
+COPY --from=build /app/.output ./.output
 EXPOSE 3000
-CMD ["node", "serve.js"]
+CMD ["node", ".output/server/index.mjs"]

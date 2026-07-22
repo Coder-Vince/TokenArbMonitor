@@ -1,9 +1,9 @@
 node_modules
 dist
+.output
 .git
 .github
 .DS_Store
 *.local
 .env
 .tanstack
-.output

@@ -9,7 +9,7 @@
     "dev": "vite dev --port 3000",
     "generate-routes": "tsr generate",
     "build": "vite build",
-    "start": "node serve.js",
+    "start": "node .output/server/index.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -23,7 +23,6 @@
     "@tanstack/react-table": "^8.21.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "srvx": "^0.11.22",
     "tailwindcss": "^4.1.18"
   },
   "devDependencies": {
@@ -33,6 +32,7 @@
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^6.0.1",
+    "nitro": "npm:nitro-nightly@^3.0.1-20260721-095825-c1ff6ba6",
     "typescript": "^6.0.2",
     "vite": "^8.0.0"
   },
