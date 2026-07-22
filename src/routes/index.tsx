@@ -1,0 +1,136 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { SpreadTable } from '@/components/SpreadTable'
+import type { View } from '@/components/SpreadTable'
+import { getSnapshot } from '@/lib/snapshot.fn'
+
+export const Route = createFileRoute('/')({ component: Home })
+
+const VIEWS: Array<{ id: View; label: string; hint: string }> = [
+  { id: 'common', label: 'Common', hint: 'on all 4 venues' },
+  { id: 'top', label: 'Top spread', hint: 'widest, capturable first' },
+  { id: 'nav', label: 'NAV drift', hint: 'token vs real share (AP)' },
+  { id: 'all', label: 'All', hint: 'everything logged' },
+]
+
+function Stat({ label, value, tone }: { label: string; value: number | string; tone?: string }) {
+  return (
+    <div className="flex flex-col">
+      <span className={`text-lg font-semibold tabular-nums ${tone ?? 'text-zinc-100'}`}>{value}</span>
+      <span className="text-[11px] uppercase tracking-wide text-zinc-500">{label}</span>
+    </div>
+  )
+}
+
+function Home() {
+  const [view, setView] = useState<View>('common')
+  const [navWatch, setNavWatch] = useState(false)
+  const q = useQuery({
+    queryKey: ['snapshot'],
+    queryFn: () => getSnapshot(),
+    refetchInterval: 8_000,
+    refetchOnWindowFocus: false,
+  })
+
+  // re-render every second so the "updated Ns ago" counter ticks
+  const [, setNow] = useState(0)
+  useEffect(() => {
+    const i = setInterval(() => setNow((n) => n + 1), 1_000)
+    return () => clearInterval(i)
+  }, [])
+
+  const ago = q.dataUpdatedAt ? Math.round((Date.now() - q.dataUpdatedAt) / 1000) : null
+  const stale = ago != null && ago > 25
+  const dot = q.isError
+    ? 'bg-rose-500'
+    : q.isFetching
+      ? 'bg-amber-400 animate-pulse'
+      : stale
+        ? 'bg-amber-500'
+        : 'bg-emerald-400 animate-pulse'
+  const s = q.data?.stats
+
+  return (
+    <div className="min-h-screen bg-zinc-950 px-4 py-5 text-zinc-200 sm:px-8">
+      <header className="mb-5 flex flex-col gap-4 border-b border-zinc-800 pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-zinc-50">
+            <span className={`inline-block h-2.5 w-2.5 rounded-full ${dot}`} />
+            TokenArb <span className="font-normal text-zinc-500">Monitor</span>
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500">
+            Live xStock spreads across{' '}
+            <span className="text-zinc-400">Kraken · Bybit · Jupiter · Kraken perp</span> + NAV.{' '}
+            {q.isError ? (
+              <span className="text-rose-400">fetch error — retrying…</span>
+            ) : ago != null ? (
+              <span className={stale ? 'text-amber-400' : 'text-zinc-400'}>
+                updated {ago}s ago{q.isFetching ? ' · refreshing…' : ''}
+              </span>
+            ) : (
+              'loading…'
+            )}
+          </p>
+        </div>
+        {s && (
+          <div className="flex gap-6">
+            <Stat label="names" value={s.names} />
+            <Stat label="logged" value={s.logged} />
+            <Stat label="capturable" value={s.capturable} tone="text-amber-400" />
+            <Stat label="carries" value={s.carries} tone="text-cyan-400" />
+          </div>
+        )}
+      </header>
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            onClick={() => setView(v.id)}
+            title={v.hint}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              view === v.id
+                ? 'bg-zinc-100 text-zinc-900'
+                : 'bg-zinc-800/60 text-zinc-300 hover:bg-zinc-700/60'
+            }`}
+          >
+            {v.label}
+          </button>
+        ))}
+        <label className="ml-2 flex cursor-pointer items-center gap-2 text-sm text-zinc-400">
+          <input
+            type="checkbox"
+            checked={navWatch}
+            onChange={(e) => setNavWatch(e.target.checked)}
+            className="h-4 w-4 accent-cyan-500"
+          />
+          NAV-watch <span className="text-zinc-600">(all Kraken names)</span>
+        </label>
+      </div>
+
+      {q.data ? (
+        <SpreadTable rows={q.data.rows} view={view} navWatch={navWatch} />
+      ) : (
+        <div className="rounded-lg border border-zinc-800 px-4 py-16 text-center text-zinc-500">
+          {q.isError ? 'could not load snapshot' : 'loading live prices…'}
+        </div>
+      )}
+
+      <footer className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-600">
+        <span>
+          <span className="text-amber-400">SPREAD</span> capturable ≥0.5% &amp; both legs ≥$25k/24h
+        </span>
+        <span>
+          <span className="text-cyan-400">FUND/yr</span> perp carry ≥10%/yr
+        </span>
+        <span>
+          NAVΔ marks: <span className="text-zinc-300">=</span> cross-confirmed ·{' '}
+          <span className="text-zinc-300">?</span> sources disagree ·{' '}
+          <span className="text-zinc-300">*</span> stale (market closed)
+        </span>
+        <span>route K&gt;B = buy Kraken / sell Bybit · polls every 8s</span>
+      </footer>
+    </div>
+  )
+}

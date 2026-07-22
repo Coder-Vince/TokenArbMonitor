@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #09090b;
+  color: #e4e4e7;
+  font-family:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* live price flash on change */
+@keyframes flashUp {
+  from {
+    background-color: rgba(16, 185, 129, 0.35);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+@keyframes flashDown {
+  from {
+    background-color: rgba(244, 63, 94, 0.35);
+  }
+  to {
+    background-color: transparent;
+  }
+}
+.flash-up {
+  animation: flashUp 0.75s ease-out;
+  border-radius: 3px;
+}
+.flash-down {
+  animation: flashDown 0.75s ease-out;
+  border-radius: 3px;
+}
