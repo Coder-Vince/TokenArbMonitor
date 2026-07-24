@@ -11,6 +11,8 @@ import type { SignalState } from './signals'
 export type LiveRow = Row & {
   capturable_since: number | null
   carry_since: number | null
+  bybit_carry_since: number | null
+  fund_diff_since: number | null
   wrap_since: number | null
 }
 export type LiveSnapshot = Omit<Snapshot, 'rows' | 'stats'> & {
@@ -45,6 +47,8 @@ async function compute(): Promise<LiveSnapshot> {
     ...(streaks.get(r.name) ?? {
       capturable_since: null,
       carry_since: null,
+      bybit_carry_since: null,
+      fund_diff_since: null,
       wrap_since: null,
     }),
   }))

@@ -90,7 +90,16 @@ function makeFeeds(): Feeds {
 const KEY = '__tokenarb_feeds__'
 export function startFeeds(): Feeds {
   const g = globalThis as any
-  if (!g[KEY]) g[KEY] = makeFeeds()
+  if (!g[KEY]) {
+    g[KEY] = makeFeeds()
+    // One-line sanity check that .env actually reached process.env — the keyed
+    // host is what un-rations the Ondo Ultra quotes.
+    console.log(
+      `[feeds] started · Jupiter host: ${
+        process.env.JUP_API_KEY ? 'api.jup.ag (keyed)' : 'lite-api.jup.ag (UNKEYED — no JUP_API_KEY)'
+      }`,
+    )
+  }
   return g[KEY]
 }
 

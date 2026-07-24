@@ -37,9 +37,12 @@ plus a NAV reference:
   shows amber/rose instead of silently dropping legs.
 - Live price cells **flash** green/red on change; header shows a live dot + "updated Ns ago".
 
-**Views** — one table per arb type, each with its own columns and default sort:
-**Spread** (cross-venue) · **NAV** (token vs underlying, all names with an oracle) ·
-**Funding** (perp carry — the one same-venue trade) · **All**. Columns are sortable.
+**Views** — one table per arb type, **ordered by execution viability**:
+**Wrapper** (xStock ↔ Ondo, same wallet — the flagship) · **NAV** (token vs
+underlying, the AP lens) · **Carry** (spot-vs-perp funding on Kraken and Bybit,
+plus the K−B funding differential — perp vs perp, no transfers) · **All**
+(informational wide view; cross-venue spot spreads live only here — per-trade
+they're not viable, transfer latency kills them). Columns are sortable.
 
 ## Architecture
 

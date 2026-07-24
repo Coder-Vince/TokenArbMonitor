@@ -88,6 +88,10 @@ const rowFix = (o: Partial<Row>): Row => ({
   bybit_perp_mark: null,
   bybit_funding_pct_yr: null,
   bybit_basis_pct: null,
+  bybit_funding_carry: false,
+  fund_diff_pct: null,
+  wrap_gap_pct: null,
+  has_ondo: false,
   ...o,
 })
 

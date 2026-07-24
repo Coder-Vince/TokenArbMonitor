@@ -86,6 +86,12 @@ export type Row = {
   bybit_perp_mark: number | null
   bybit_funding_pct_yr: number | null
   bybit_basis_pct: number | null
+  bybit_funding_carry: boolean
+  // Kraken funding − Bybit funding, annualized (the no-transfer differential)
+  fund_diff_pct: number | null
+  // wrapper-arb driver: Jupiter AMM price vs NAV (what the x↔on trade sees)
+  wrap_gap_pct: number | null
+  has_ondo: boolean
 }
 
 // Minimal structural shape of the Bybit perp feed (defined here, not imported
@@ -110,7 +116,7 @@ export type Snapshot = {
     perps: VenueStatus
     bybitPerps: VenueStatus
   }
-  stats: { names: number; logged: number; capturable: number; carries: number }
+  stats: { names: number; logged: number; capturable: number; carries: number; dfunds: number }
 }
 
 // ---- helpers ----
@@ -288,7 +294,11 @@ export async function computeSnapshot(feed?: import('./feed').FeedRead): Promise
       names: rows.length,
       logged: logged.length,
       capturable: rows.filter((r) => r.capturable).length,
-      carries: rows.filter((r) => r.funding_carry).length,
+      // carries = union of Kraken and Bybit carry signals
+      carries: rows.filter((r) => r.funding_carry || r.bybit_funding_carry).length,
+      dfunds: rows.filter(
+        (r) => r.fund_diff_pct != null && Math.abs(r.fund_diff_pct) >= FUNDING_THR,
+      ).length,
     },
   }
 }
@@ -455,6 +465,14 @@ export function buildRows(
       nav_mark = nav_stale ? '*' : suspect ? '?' : nav_xcheck_pct != null ? '=' : ' '
     }
     const funding_carry = funding_pct_yr != null && Math.abs(funding_pct_yr) >= FUNDING_THR
+    const bybit_funding_carry =
+      bybit_funding_pct_yr != null && Math.abs(bybit_funding_pct_yr) >= FUNDING_THR
+    const fund_diff_pct =
+      funding_pct_yr != null && bybit_funding_pct_yr != null
+        ? funding_pct_yr - bybit_funding_pct_yr
+        : null
+    const wrap_gap_pct =
+      prices.J != null && nav != null && nav > 0 ? ((prices.J - nav) / nav) * 100 : null
 
     rows.push({
       name,
@@ -486,6 +504,10 @@ export function buildRows(
       bybit_perp_mark,
       bybit_funding_pct_yr,
       bybit_basis_pct,
+      bybit_funding_carry,
+      fund_diff_pct,
+      wrap_gap_pct,
+      has_ondo: e.ondo_mint != null,
     })
   }
 

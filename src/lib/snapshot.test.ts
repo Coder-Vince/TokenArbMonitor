@@ -127,6 +127,15 @@ describe('NAV', () => {
     expect(r.nav).toBe(90)
     expect(r.nav_gap_pct).toBeNull() // 11.1% gap = bad print
   })
+
+  it('computes wrap_gap_pct from the Jupiter AMM price vs NAV', () => {
+    const r = run(
+      entry({ mint: 'MintX', jup_liq: 50_000, ondo_mint: 'mO', ondo_decimals: 9 }),
+      { j: { MintX: { px: 100, nav: 101, nav_ts: iso(10_000) } } },
+    )
+    expect(r.wrap_gap_pct).toBeCloseTo(((100 - 101) / 101) * 100, 9)
+    expect(r.has_ondo).toBe(true)
+  })
 })
 
 describe('funding & basis', () => {

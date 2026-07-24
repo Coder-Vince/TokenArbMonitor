@@ -195,10 +195,12 @@ export function wrapDirection(gapPct: number): 'x>on' | 'on>x' {
 // Candidates: an Ondo mint exists, the xStock AMM leg is quotable, and the
 // AMM-vs-NAV gap is big enough to possibly survive the RFQ round-trip.
 export function pickWrapCandidates(rows: Row[], entries: Record<string, UnivEntry>): Row[] {
+  // buildRows precomputes wrap_gap_pct; the helper is the fallback for fixtures
+  const gap = (r: Row) => r.wrap_gap_pct ?? wrapGapPct(r)
   return rows
     .filter((r) => {
       const e = entries[r.name]
-      const g = wrapGapPct(r)
+      const g = gap(r)
       return (
         e?.ondo_mint != null &&
         e.ondo_decimals != null &&
@@ -207,7 +209,7 @@ export function pickWrapCandidates(rows: Row[], entries: Record<string, UnivEntr
         Math.abs(g) > WRAP_FLOOR_PCT
       )
     })
-    .sort((a, b) => Math.abs(wrapGapPct(b)!) - Math.abs(wrapGapPct(a)!))
+    .sort((a, b) => Math.abs(gap(b)!) - Math.abs(gap(a)!))
     .slice(0, WRAP_TOP)
 }
 
@@ -239,7 +241,7 @@ export async function refineWrappers(
     if (i > 0) await sleep(WRAP_SPACING_MS)
     try {
       const e = entries[r.name]
-      const route = wrapDirection(wrapGapPct(r)!)
+      const route = wrapDirection((r.wrap_gap_pct ?? wrapGapPct(r))!)
       const onDec = e.ondo_decimals!
       let buyPx: number
       let sellPx: number

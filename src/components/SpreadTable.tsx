@@ -11,14 +11,17 @@ import type { LiveRow } from '@/lib/snapshot.fn'
 import { DEFAULT_CLIP } from '@/lib/clips'
 import { dur, fmt, signed } from '@/lib/format'
 
-// One table per arb type (not lenses over one wide table): each gets its own
-// columns, row filter, and default sort.
-export type View = 'spread' | 'nav' | 'funding' | 'all'
+// One table per arb type, ordered by execution viability: Wrapper (same-wallet
+// on-chain) · NAV (AP/redemption lens) · Carry (same-venue funding, both CEXes
+// + the no-transfer differential) · All (informational wide view — cross-venue
+// spot spreads live only here, demoted: not per-trade viable).
+export type View = 'wrap' | 'nav' | 'carry' | 'all'
 
 function selectRows(rows: LiveRow[], view: View): LiveRow[] {
-  if (view === 'spread') return rows.filter((r) => r.spot_spread_pct != null)
+  if (view === 'wrap') return rows.filter((r) => r.has_ondo && r.jupiter != null)
   if (view === 'nav') return rows.filter((r) => r.nav_gap_pct != null)
-  if (view === 'funding') return rows.filter((r) => r.perp_mark != null || r.funding_pct_yr != null)
+  if (view === 'carry')
+    return rows.filter((r) => r.perp_mark != null || r.bybit_perp_mark != null)
   // all: everything logged this poll, NAV-only names included
   return rows.filter(
     (r) =>
@@ -29,10 +32,16 @@ function selectRows(rows: LiveRow[], view: View): LiveRow[] {
 }
 
 const DEFAULT_SORT: Record<View, SortingState> = {
-  spread: [{ id: 'net_pct', desc: true }], // refined NET first, unrefined tail after
+  wrap: [
+    { id: 'wrap_net', desc: true }, // quoted WNET first…
+    { id: 'amm_gap', desc: true }, // …then the widest unquoted AMM gaps
+  ],
   nav: [{ id: 'nav_gap_pct', desc: true }],
-  funding: [{ id: 'funding_pct_yr', desc: true }],
-  all: [{ id: 'exec_spread_pct', desc: true }],
+  carry: [
+    { id: 'fund_diff', desc: true },
+    { id: 'funding_pct_yr', desc: true },
+  ],
+  all: [{ id: 'net_pct', desc: true }],
 }
 
 // sort by absolute value, nulls last
@@ -192,6 +201,20 @@ const cNavGap = col.accessor('nav_gap_pct', {
     )
   },
 })
+// The wrapper-arb driver: Jupiter AMM price vs NAV — the gap the x↔on trade
+// actually sees (Kraken-referenced NAVΔ is a different lens).
+const cAmmGap = col.accessor('wrap_gap_pct', {
+  id: 'amm_gap',
+  header: 'AMMΔ',
+  sortingFn: absSort,
+  cell: (c) => {
+    const v = c.getValue()
+    if (v == null) return <span className="text-zinc-600">n/a</span>
+    const cls = Math.abs(v) < 0.3 ? 'text-zinc-500' : 'text-amber-400'
+    return <span className={cls}>{signed(v, 2)}%</span>
+  },
+})
+
 // Ondo RFQ-implied price — the executable ~NAV. Only present when the wrap
 // refiner quoted this name (Ondo listing + big enough NAV gap + rate budget).
 const cOndo = col.accessor((r) => r.wrap?.ondo_px ?? null, {
@@ -280,23 +303,17 @@ const cBybitBasis = col.accessor('bybit_basis_pct', {
 })
 // Perp-vs-perp funding differential: long the cheap funding leg, short the
 // rich one — cash-margined on both venues, no token ever moves.
-const cFundDiff = col.accessor(
-  (r) =>
-    r.funding_pct_yr != null && r.bybit_funding_pct_yr != null
-      ? r.funding_pct_yr - r.bybit_funding_pct_yr
-      : null,
-  {
-    id: 'fund_diff',
-    header: 'ΔFUND',
-    sortingFn: absSort,
-    cell: (c) => {
-      const v = c.getValue<number | null>()
-      if (v == null) return <span className="text-zinc-700">—</span>
-      const cls = Math.abs(v) >= 10 ? 'text-cyan-300 font-medium' : 'text-zinc-500'
-      return <span className={cls}>{signed(v, 1)}%</span>
-    },
+const cFundDiff = col.accessor('fund_diff_pct', {
+  id: 'fund_diff',
+  header: 'ΔFUND',
+  sortingFn: absSort,
+  cell: (c) => {
+    const v = c.getValue()
+    if (v == null) return <span className="text-zinc-700">—</span>
+    const cls = Math.abs(v) >= 10 ? 'text-cyan-300 font-medium' : 'text-zinc-500'
+    return <span className={cls}>{signed(v, 1)}%</span>
   },
-)
+})
 
 const cBasis = col.accessor('basis_pct', {
   header: 'BASIS',
@@ -310,15 +327,16 @@ const cBasis = col.accessor('basis_pct', {
   },
 })
 
-// SIGNAL column, scoped to the arb type it sits next to.
-function signalCol(kind: 'spread' | 'carry' | 'wrap' | 'both') {
+// SIGNAL column, scoped to the arb type it sits next to. Cross-venue spread
+// tags render only under 'both' (the All tab) — demoted, informational.
+function signalCol(kind: 'carry' | 'wrap' | 'both') {
   return col.display({
     id: 'signal',
     header: 'SIGNAL',
     cell: (c) => {
       const r = c.row.original
       const tags: Array<{ t: string; cls: string; help: string }> = []
-      if (kind === 'spread' || kind === 'both') {
+      if (kind === 'both') {
         if (r.capturable && r.spread_route) {
           const [from, , to] = r.spread_route
           const net = r.refined?.quotes.find((q) => q.size === DEFAULT_CLIP)?.net_pct
@@ -349,15 +367,35 @@ function signalCol(kind: 'spread' | 'carry' | 'wrap' | 'both') {
           help: `Wrapper arb: buy ${b}, sell ${s} — both on Solana from one wallet, no transfer leg. All-in quotes at $${DEFAULT_CLIP.toLocaleString('en-US')} (AMM impact + RFQ spread included). Wrappers aren't fungible: this rotates inventory between issuers.`,
         })
       }
-      if ((kind === 'carry' || kind === 'both') && r.funding_carry && r.funding_pct_yr != null) {
-        const short = r.funding_pct_yr > 0
-        tags.push({
-          t: `${short ? 'short perp/long spot' : 'long perp/short spot'}${seenFor(r.carry_since)}`,
-          cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
-          help: `Funding carry ≥10%/yr: ${
-            short ? 'shorts are paid' : 'longs are paid'
-          }. Delta-neutral, both legs on Kraken under one margin engine.`,
-        })
+      if (kind === 'carry' || kind === 'both') {
+        if (r.funding_carry && r.funding_pct_yr != null) {
+          const short = r.funding_pct_yr > 0
+          tags.push({
+            t: `${short ? 'short perp/long spot' : 'long perp/short spot'} @K${seenFor(r.carry_since)}`,
+            cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
+            help: `Kraken funding carry ≥10%/yr: ${
+              short ? 'shorts are paid' : 'longs are paid'
+            }. Delta-neutral, both legs on Kraken under one margin engine.`,
+          })
+        }
+        if (r.bybit_funding_carry && r.bybit_funding_pct_yr != null) {
+          const short = r.bybit_funding_pct_yr > 0
+          tags.push({
+            t: `${short ? 'short perp/long spot' : 'long perp/short spot'} @B${seenFor(r.bybit_carry_since)}`,
+            cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
+            help: `Bybit funding carry ≥10%/yr: ${
+              short ? 'shorts are paid' : 'longs are paid'
+            }. Delta-neutral, both legs on Bybit under one margin engine.`,
+          })
+        }
+        if (r.fund_diff_pct != null && Math.abs(r.fund_diff_pct) >= 10) {
+          const shortK = r.fund_diff_pct > 0 // Kraken funding richer → collect there
+          tags.push({
+            t: `${shortK ? 'short K/long B' : 'short B/long K'} perps${seenFor(r.fund_diff_since)}`,
+            cls: 'bg-cyan-300/15 text-cyan-200 ring-cyan-300/30',
+            help: `Funding differential ≥10%/yr: short the perp with richer funding, long the other. Delta-neutral, cash-margined on both venues — no token ever moves.`,
+          })
+        }
       }
       return (
         <div className="flex flex-wrap gap-1">
@@ -377,14 +415,11 @@ function signalCol(kind: 'spread' | 'carry' | 'wrap' | 'both') {
 }
 
 // ---- per-view column sets ----
-// Mid SPREAD is demoted to the All tab; the Spread tab leads with EXEC (L1) and
-// NET at the selected clip.
 function buildColumns(view: View, clip: number): ColumnDef<LiveRow, any>[] {
-  if (view === 'spread')
-    return [cName, cKraken, cBybit, cJup, cExec, netCol(clip), cRoute, signalCol('spread')]
-  if (view === 'nav')
-    return [cName, cKraken, cJup, cNav, cNavGap, cOndo, cWnet, signalCol('wrap')]
-  if (view === 'funding')
+  if (view === 'wrap')
+    return [cName, cJup, cNav, cAmmGap, cOndo, cWnet, signalCol('wrap')]
+  if (view === 'nav') return [cName, cKraken, cJup, cNav, cNavGap]
+  if (view === 'carry')
     return [
       cName,
       cKraken,
@@ -396,6 +431,7 @@ function buildColumns(view: View, clip: number): ColumnDef<LiveRow, any>[] {
       cFundDiff,
       signalCol('carry'),
     ]
+  // All — the informational wide view; cross-venue spreads live only here
   return [
     cName,
     cKraken,
@@ -407,11 +443,12 @@ function buildColumns(view: View, clip: number): ColumnDef<LiveRow, any>[] {
     cRoute,
     cNav,
     cNavGap,
+    cAmmGap,
     cOndo,
     cWnet,
     cPerp,
     cFundYr,
-    cBasis,
+    cFundDiff,
     signalCol('both'),
   ]
 }
@@ -430,6 +467,8 @@ const HELP: Record<string, string> = {
   spread_route: 'Route: buy the first venue, sell the second',
   nav: 'Underlying share price (NAV), from the Jupiter oracle',
   nav_gap_pct: 'Token vs real share.  = cross-confirmed · ? sources disagree · * stale',
+  amm_gap:
+    'Jupiter AMM price vs NAV — the gap the wrapper trade actually sees. Amber ≥0.3% (the RFQ round-trip cost).',
   ondo: 'Ondo (AAPLon-style) price implied by a real Jupiter Ultra RFQ quote — the executable ~NAV. Quoted only for the top NAV gaps (rate limits).',
   wrap_net:
     'Wrapper arb: buy the cheap wrapper, sell the rich one (xStock AMM ↔ Ondo RFQ), both on Solana from one wallet — no transfer leg. All-in quotes at $5k. Amber = net positive.',

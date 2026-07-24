@@ -8,6 +8,9 @@ const sig = (o: Partial<SignalRow>): SignalRow => ({
   spread_route: null,
   funding_carry: false,
   funding_pct_yr: null,
+  bybit_funding_carry: false,
+  bybit_funding_pct_yr: null,
+  fund_diff_pct: null,
   wrap: null,
   ...o,
 })
@@ -47,6 +50,37 @@ describe('carry streaks', () => {
 
     out = trackSignals([sig({ funding_carry: true, funding_pct_yr: -20 })], 17_000, state)
     expect(out.get('TESTx')!.carry_since).toBe(17_000) // sign flip = new trade
+  })
+})
+
+describe('bybit carry & ΔFUND streaks', () => {
+  it('bybit carry holds on magnitude change, restarts on sign flip', () => {
+    const state: SignalState = new Map()
+    trackSignals([sig({ bybit_funding_carry: true, bybit_funding_pct_yr: 15 })], 1_000, state)
+    let out = trackSignals(
+      [sig({ bybit_funding_carry: true, bybit_funding_pct_yr: 30 })],
+      9_000,
+      state,
+    )
+    expect(out.get('TESTx')!.bybit_carry_since).toBe(1_000)
+    out = trackSignals(
+      [sig({ bybit_funding_carry: true, bybit_funding_pct_yr: -15 })],
+      17_000,
+      state,
+    )
+    expect(out.get('TESTx')!.bybit_carry_since).toBe(17_000)
+  })
+
+  it('ΔFUND streak needs ≥10%/yr, clears below, restarts on sign flip', () => {
+    const state: SignalState = new Map()
+    let out = trackSignals([sig({ fund_diff_pct: 12 })], 1_000, state)
+    expect(out.get('TESTx')!.fund_diff_since).toBe(1_000)
+    out = trackSignals([sig({ fund_diff_pct: 11 })], 9_000, state)
+    expect(out.get('TESTx')!.fund_diff_since).toBe(1_000) // held
+    out = trackSignals([sig({ fund_diff_pct: -14 })], 17_000, state)
+    expect(out.get('TESTx')!.fund_diff_since).toBe(17_000) // flip
+    out = trackSignals([sig({ fund_diff_pct: 4 })], 25_000, state)
+    expect(out.get('TESTx')!.fund_diff_since).toBeNull() // below threshold
   })
 })
 

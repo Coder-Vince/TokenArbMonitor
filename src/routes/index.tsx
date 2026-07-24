@@ -9,12 +9,12 @@ import type { Health, Snapshot, VenueStatus } from '@/lib/snapshot'
 
 export const Route = createFileRoute('/')({ component: Home })
 
-// One tab per arb type (+ All): each is its own table with its own columns.
+// Tabs ordered by execution viability: what you can actually trade comes first.
 const VIEWS: Array<{ id: View; label: string; hint: string }> = [
-  { id: 'spread', label: 'Spread', hint: 'cross-venue tokenized arb' },
+  { id: 'wrap', label: 'Wrapper', hint: 'xStock ↔ Ondo — same wallet, no transfer leg' },
   { id: 'nav', label: 'NAV', hint: 'token vs underlying share (AP lens)' },
-  { id: 'funding', label: 'Funding', hint: 'perp carry — the same-venue trade' },
-  { id: 'all', label: 'All', hint: 'everything logged, all columns' },
+  { id: 'carry', label: 'Carry', hint: 'perp funding — Kraken, Bybit, and the differential' },
+  { id: 'all', label: 'All', hint: 'informational wide view (incl. cross-venue spreads)' },
 ]
 
 // Ticks once a second on its own — kept tiny so it never re-renders the table.
@@ -87,18 +87,21 @@ function ConnectionBanner({
 
 const HELP_VIEWS: Array<{ label: string; body: string }> = [
   {
-    label: 'Spread',
-    body: 'Cross-venue tokenized arb: the same xStock priced apart on Kraken / Bybit / Jupiter. NET is the headline — executable at the selected clip size (order books walked, real Jupiter swap quote), net of taker fees. EXEC is the top-of-book gross number for context.',
+    label: 'Wrapper',
+    body: 'The flagship: two wrappers of the same stock — xStock (Backed, AMM-priced) vs Ondo (RFQ at ~NAV, hedged on real equity markets). AMMΔ is the driver; WNET is what buying the cheap wrapper and selling the rich one nets at $5k, all-in quotes, same wallet on Solana. Wrappers are not fungible: inventory rotation, issuer risk both sides. RFQ deepest in US market hours.',
   },
   {
     label: 'NAV',
-    body: 'Token vs the real underlying share — and, where Ondo lists the same name, the executable version: ONDO shows a real Jupiter Ultra RFQ quote (deep, ~NAV), WNET the buy-cheap-wrapper / sell-rich-wrapper spread. Same wallet on Solana, no transfer leg — but wrappers are not fungible (issuer risk both sides, inventory rotation). RFQ is deepest in US market hours.',
+    body: 'Token vs the real underlying share, every name with an oracle — the AP/redemption lens. Not directly tradeable without issuer access; the tradeable expression of a NAV gap is the Wrapper tab.',
   },
   {
-    label: 'Funding',
-    body: 'Perp funding carry — the one same-venue trade: short the Kraken perp against long Kraken spot, delta-neutral under one margin engine, collect funding.',
+    label: 'Carry',
+    body: 'Perp funding — the same-venue trades: spot vs perp under one margin engine on Kraken (@K) or Bybit (@B), plus the differential (ΔFUND): short the richer-funding perp, long the other — cash-margined both sides, no token ever moves.',
   },
-  { label: 'All', body: 'Everything logged this poll, all columns, no filtering.' },
+  {
+    label: 'All',
+    body: 'Informational wide view. Cross-venue spot spreads (SPREAD/EXEC/NET) appear only here — per-trade they are not viable (transfer latency kills them); with pre-positioned inventory they are a rebalancing signal at best.',
+  },
 ]
 
 function HelpPopover() {
@@ -228,7 +231,7 @@ function Stat({
 }
 
 function Home() {
-  const [view, setView] = useState<View>('spread')
+  const [view, setView] = useState<View>('wrap')
   const [clip, setClip] = useState(DEFAULT_CLIP)
   const q = useQuery({
     queryKey: ['snapshot'],
@@ -273,22 +276,22 @@ function Home() {
             <Stat label="names" value={s.names} help="Total xStocks in the universe" />
             <Stat label="logged" value={s.logged} help="Names with ≥1 comparable venue this poll" />
             <Stat
-              label="capturable"
-              value={s.capturable}
-              tone={s.capturable > 0 ? 'text-amber-400' : 'text-zinc-500'}
-              help="Spreads ≥0.5% with both legs ≥$25k/24h"
+              label="wraps"
+              value={s.wraps}
+              tone={s.wraps > 0 ? 'text-amber-400' : 'text-zinc-500'}
+              help="xStock↔Ondo wrapper spreads net-positive at $5k (all-in quotes)"
             />
             <Stat
               label="carries"
               value={s.carries}
               tone={s.carries > 0 ? 'text-cyan-400' : 'text-zinc-500'}
-              help="Perp funding ≥10%/yr (annualized)"
+              help="Perp funding ≥10%/yr on Kraken or Bybit (annualized)"
             />
             <Stat
-              label="wraps"
-              value={s.wraps}
-              tone={s.wraps > 0 ? 'text-amber-400' : 'text-zinc-500'}
-              help="xStock↔Ondo wrapper spreads net-positive at $5k (all-in quotes)"
+              label="Δfunds"
+              value={s.dfunds}
+              tone={s.dfunds > 0 ? 'text-cyan-300' : 'text-zinc-500'}
+              help="Kraken−Bybit funding differential ≥10%/yr — perp vs perp, no transfers"
             />
           </div>
         )}
@@ -313,7 +316,7 @@ function Home() {
           </button>
         ))}
         <HelpPopover />
-        {(view === 'spread' || view === 'all') && (
+        {view === 'all' && (
           <div className="ml-2 flex items-center gap-1" role="group" aria-label="NET clip size">
             <span className="mr-1 text-xs text-zinc-600">clip</span>
             {CLIP_SIZES.map((s) => (
@@ -345,25 +348,20 @@ function Home() {
 
       <footer className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-600">
         <span>
-          <span className="text-amber-400">NET</span> = depth-walked exec at clip, after taker
-          fees; capturable = NET &gt; 0 at $5k · assumes inventory both sides
+          <span className="text-amber-400">WNET</span> = xStock↔Ondo at $5k, all-in quotes (AMM
+          impact + RFQ spread), same wallet — the tradeable one
         </span>
         <span>
-          <span className="text-zinc-400">EXEC</span> = top-of-book, gross
-        </span>
-        <span>
-          <span className="text-cyan-400">FUND/yr</span> perp carry ≥10%/yr
+          <span className="text-cyan-400">FUND/yr</span> carry ≥10%/yr ·{' '}
+          <span className="text-cyan-300">ΔFUND</span> = K−B funding, perp vs perp
         </span>
         <span>
           NAVΔ marks: <span className="text-zinc-300">=</span> cross-confirmed ·{' '}
           <span className="text-zinc-300">?</span> sources disagree ·{' '}
           <span className="text-zinc-300">*</span> stale (market closed)
         </span>
-        <span>
-          <span className="text-amber-400">WNET</span> = xStock↔Ondo RFQ at $5k, all-in quotes,
-          same-wallet
-        </span>
-        <span>route K&gt;B = buy Kraken / sell Bybit · polls every 8s</span>
+        <span>All tab: cross-venue spreads are informational — assume pre-positioned inventory</span>
+        <span>CEX legs stream live · polls every 8s</span>
       </footer>
     </div>
   )
