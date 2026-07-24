@@ -50,6 +50,10 @@ export type Wrap = {
   at: number
   route: 'x>on' | 'on>x'
   ondo_px: number
+  // what the xStock AMM leg actually filled at — when this disagrees with the
+  // L1 jupiter price by >1%, the price feed is stale for this pool (thin pools
+  // lag) and the UI flags the JUP cell
+  x_quote_px: number
   net_pct: number | null
 }
 
@@ -146,12 +150,16 @@ export async function getJson(url: string, headers?: Record<string, string>): Pr
   }
 }
 
-// Jupiter host: lite tier by default; set JUP_API_KEY to use the keyed host
-// with higher rate limits (matters most for the Ultra/RFQ endpoint).
+// Jupiter host for QUOTES (Ultra RFQ + swap): keyed when JUP_API_KEY is set.
+// The bulk price/v3 sweep deliberately stays on lite-api — the free key is a
+// single 1 req/s bucket, and pushing 4 concurrent price calls per poll through
+// it starves the quotes and 429s the sweep (J leg flaps 'down'). Two hosts =
+// two buckets.
 export const JUP_BASE = process.env.JUP_API_KEY ? 'https://api.jup.ag' : 'https://lite-api.jup.ag'
 export const JUP_HEADERS: Record<string, string> | undefined = process.env.JUP_API_KEY
   ? { 'x-api-key': process.env.JUP_API_KEY }
   : undefined
+const JUP_LITE = 'https://lite-api.jup.ag'
 
 type Fetched<T> = { data: T; health: Health }
 function healthOf(failedChunks: number, totalChunks: number, rows: number): Health {
@@ -204,6 +212,13 @@ async function fetchBybit(): Promise<Fetched<Bybit>> {
 }
 
 export type Jup = Record<string, { px: number | null; nav: number | null; nav_ts: string | null }>
+
+// Last good price/v3 sweep — a transient 429/outage serves this (≤90s old) as
+// 'partial' instead of flapping the whole J leg to 'down' and emptying the
+// Wrapper/NAV tabs for one poll.
+const JUP_LAST_GOOD_MS = 90_000
+let jupLastGood: { at: number; data: Jup } | null = null
+
 async function fetchJupiter(mints: string[]): Promise<Fetched<Jup>> {
   const out: Jup = {}
   const groups = chunk(mints, 50)
@@ -211,7 +226,7 @@ async function fetchJupiter(mints: string[]): Promise<Fetched<Jup>> {
   await Promise.all(
     groups.map(async (grp) => {
       try {
-        const d = await getJson(`${JUP_BASE}/price/v3?ids=${grp.join(',')}`, JUP_HEADERS)
+        const d = await getJson(`${JUP_LITE}/price/v3?ids=${grp.join(',')}`)
         for (const mint of Object.keys(d ?? {})) {
           const v = d[mint]
           if (!v) continue
@@ -227,7 +242,15 @@ async function fetchJupiter(mints: string[]): Promise<Fetched<Jup>> {
       }
     }),
   )
-  return { data: out, health: healthOf(failed, groups.length, Object.keys(out).length) }
+  const health = healthOf(failed, groups.length, Object.keys(out).length)
+  if (health !== 'down') {
+    jupLastGood = { at: Date.now(), data: out }
+    return { data: out, health }
+  }
+  if (jupLastGood && Date.now() - jupLastGood.at < JUP_LAST_GOOD_MS) {
+    return { data: jupLastGood.data, health: 'partial' } // stale but present
+  }
+  return { data: out, health }
 }
 
 export type Perps = Record<string, [mark: number | null, index: number | null, fundingRate: number | null]>

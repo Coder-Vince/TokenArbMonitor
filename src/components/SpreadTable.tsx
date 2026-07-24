@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-table'
 import type { ColumnDef, SortingFn, SortingState } from '@tanstack/react-table'
 import type { LiveRow } from '@/lib/snapshot.fn'
-import { DEFAULT_CLIP } from '@/lib/clips'
+import { DEFAULT_CLIP, WRAP_FLOOR_PCT } from '@/lib/clips'
 import { dur, fmt, signed } from '@/lib/format'
 
 // One table per arb type, ordered by execution viability: Wrapper (same-wallet
@@ -108,7 +108,27 @@ const cBybit = col.accessor('bybit', {
 })
 const cJup = col.accessor('jupiter', {
   header: 'JUP',
-  cell: (c) => <LiveNum value={c.getValue()} />,
+  cell: (c) => {
+    const r = c.row.original
+    const v = c.getValue()
+    // stale-price guard: the executed wrap quote implies a different AMM price
+    // than the L1 feed shows (thin pools lag the price endpoint)
+    const q = r.wrap?.x_quote_px
+    const stalePx = q != null && v != null && v > 0 && Math.abs(q - v) / v > 0.01
+    return (
+      <span>
+        <LiveNum value={v} />
+        {stalePx && (
+          <span
+            className="ml-1 cursor-help text-amber-400"
+            title={`Stale price — the live quote implies ≈${fmt(q)} for this pool. Trust the quote, not this column.`}
+          >
+            ⚠
+          </span>
+        )}
+      </span>
+    )
+  },
 })
 const cSpread = col.accessor('spot_spread_pct', {
   header: 'SPREAD',
@@ -201,6 +221,31 @@ const cNavGap = col.accessor('nav_gap_pct', {
     )
   },
 })
+// Why an ONDO/WNET cell has no quote — three distinct honest answers instead
+// of one ambiguous dash. Returns null when a quote exists.
+function wrapPlaceholder(r: LiveRow): { t: string; cls: string; help: string } | null {
+  if (r.wrap != null) return null
+  if (!r.has_ondo)
+    return { t: '—', cls: 'text-zinc-700', help: 'No Ondo listing for this name.' }
+  if (r.wrap_gap_pct == null)
+    return {
+      t: 'no AMM',
+      cls: 'text-zinc-600',
+      help: 'No usable xStock AMM leg — Jupiter pool liquidity under $10k, so there is no trustworthy on-chain xStock price to trade against.',
+    }
+  if (Math.abs(r.wrap_gap_pct) <= WRAP_FLOOR_PCT)
+    return {
+      t: '< floor',
+      cls: 'text-zinc-600',
+      help: `AMM–NAV gap is under ${WRAP_FLOOR_PCT}% — the Ondo RFQ round-trip alone costs ≈0.3%, so a quote would only confirm a negative. Not worth the rate budget.`,
+    }
+  return {
+    t: '…',
+    cls: 'text-zinc-500',
+    help: 'Qualifies — quote pending (refreshes ~every 60s) or temporarily rate-limited.',
+  }
+}
+
 // The wrapper-arb driver: Jupiter AMM price vs NAV — the gap the x↔on trade
 // actually sees (Kraken-referenced NAVΔ is a different lens).
 const cAmmGap = col.accessor('wrap_gap_pct', {
@@ -223,16 +268,14 @@ const cOndo = col.accessor((r) => r.wrap?.ondo_px ?? null, {
   sortingFn: absSort,
   cell: (c) => {
     const r = c.row.original
-    const v = c.getValue<number | null>()
-    if (v == null)
+    const ph = wrapPlaceholder(r)
+    if (ph)
       return (
-        <span
-          className="cursor-help text-zinc-700"
-          title="No Ondo RFQ quote — no Ondo listing, NAV gap below 0.3%, or rate-limited."
-        >
-          —
+        <span className={`cursor-help ${ph.cls}`} title={ph.help}>
+          {ph.t}
         </span>
       )
+    const v = c.getValue<number | null>()
     const stale = r.wrap != null && Date.now() - r.wrap.at > 60_000
     return <span className={stale ? 'text-zinc-600' : 'text-zinc-300'}>{fmt(v)}</span>
   },
@@ -246,6 +289,13 @@ const cWnet = col.accessor((r) => r.wrap?.net_pct ?? null, {
   sortingFn: absSort,
   cell: (c) => {
     const r = c.row.original
+    const ph = wrapPlaceholder(r)
+    if (ph)
+      return (
+        <span className={`cursor-help ${ph.cls}`} title={ph.help}>
+          {ph.t}
+        </span>
+      )
     const v = c.getValue<number | null>()
     if (v == null) return <span className="text-zinc-700">—</span>
     const stale = r.wrap != null && Date.now() - r.wrap.at > 60_000
@@ -255,8 +305,18 @@ const cWnet = col.accessor((r) => r.wrap?.net_pct ?? null, {
         ? 'text-amber-400 font-semibold'
         : 'text-zinc-500'
     return (
-      <span className={cls} title={stale ? 'Quote older than 60s' : undefined}>
-        {signed(v, 3)}%
+      <span>
+        <span className={cls} title={stale ? 'Quote older than 60s' : undefined}>
+          {signed(v, 3)}%
+        </span>
+        {r.nav_stale === 1 && (
+          <span
+            className="ml-1 cursor-help text-[10px] text-zinc-500"
+            title="Underlying market closed (NAV oracle stale) — RFQ spreads widen off-hours and NAV is last-close; treat this number as suspect until the open."
+          >
+            ·closed
+          </span>
+        )}
       </span>
     )
   },
@@ -279,6 +339,10 @@ const cFundYr = col.accessor('funding_pct_yr', {
 })
 // Bybit stock-perp columns (live WS leg; blank when feed cold or the plain-
 // ticker symbol failed the same-stock validation)
+const cBybitPerp = col.accessor('bybit_perp_mark', {
+  header: 'B-PERP',
+  cell: (c) => <LiveNum value={c.getValue()} />,
+})
 const cBybitFund = col.accessor('bybit_funding_pct_yr', {
   header: 'B-FUND/yr',
   sortingFn: absSort,
@@ -380,13 +444,26 @@ function signalCol(kind: 'carry' | 'wrap' | 'both') {
         }
         if (r.bybit_funding_carry && r.bybit_funding_pct_yr != null) {
           const short = r.bybit_funding_pct_yr > 0
-          tags.push({
-            t: `${short ? 'short perp/long spot' : 'long perp/short spot'} @B${seenFor(r.bybit_carry_since)}`,
-            cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
-            help: `Bybit funding carry ≥10%/yr: ${
-              short ? 'shorts are paid' : 'longs are paid'
-            }. Delta-neutral, both legs on Bybit under one margin engine.`,
-          })
+          if (r.bybit != null) {
+            // true same-venue carry: spot and perp both on Bybit
+            tags.push({
+              t: `${short ? 'short perp/long spot' : 'long perp/short spot'} @B${seenFor(r.bybit_carry_since)}`,
+              cls: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
+              help: `Bybit funding carry ≥10%/yr: ${
+                short ? 'shorts are paid' : 'longs are paid'
+              }. Delta-neutral, both legs on Bybit under one margin engine.`,
+            })
+          } else if (r.kraken != null) {
+            // no Bybit spot for this name — the hedge leg lives on Kraken.
+            // Still no token transfers (the perp is cash-margined), but capital
+            // sits on two venues: weaker than a one-engine carry, say so.
+            tags.push({
+              t: `${short ? 'short B-perp/long K-spot' : 'long B-perp/short K-spot'}${seenFor(r.bybit_carry_since)}`,
+              cls: 'bg-cyan-400/10 text-cyan-400/80 ring-cyan-400/20',
+              help: `Bybit funding ≥10%/yr but no Bybit spot listing — the spot hedge must sit on Kraken. No token transfers (perp is cash-margined), but capital is split across two venues and margin calls can't net.`,
+            })
+          }
+          // no spot leg anywhere → funding is unhedgeable here; no tag
         }
         if (r.fund_diff_pct != null && Math.abs(r.fund_diff_pct) >= 10) {
           const shortK = r.fund_diff_pct > 0 // Kraken funding richer → collect there
@@ -426,6 +503,7 @@ function buildColumns(view: View, clip: number): ColumnDef<LiveRow, any>[] {
       cPerp,
       cFundYr,
       cBasis,
+      cBybitPerp,
       cBybitFund,
       cBybitBasis,
       cFundDiff,
@@ -475,6 +553,7 @@ const HELP: Record<string, string> = {
   perp_mark: 'Kraken perpetual mark price',
   funding_pct_yr: 'Kraken perp funding, annualized. Cyan = carry ≥10%/yr',
   basis_pct: 'Kraken perp mark vs spot (delta-neutral hedge quality)',
+  bybit_perp_mark: 'Bybit stock-perp mark price (plain-ticker symbol, e.g. TSLAUSDT)',
   bybit_funding_pct_yr:
     'Bybit stock-perp funding, annualized from its funding interval (usually 8h). Cyan ≥10%/yr',
   bybit_basis_pct: 'Bybit stock-perp mark vs Bybit spot mid',
@@ -495,14 +574,14 @@ export function SpreadTable({
   clip: number
 }) {
   const [sorting, setSorting] = useState<SortingState>(DEFAULT_SORT[view])
-  // reset sort to the view's default when the view changes
-  const lastView = useRef(view)
-  useEffect(() => {
-    if (lastView.current !== view) {
-      lastView.current = view
-      setSorting(DEFAULT_SORT[view])
-    }
-  }, [view])
+  // Reset sort when the view changes — synchronously during render, NOT in an
+  // effect: an effect fires after a frame in which the new columns were paired
+  // with the old view's sorting ids ("[Table] Column ... does not exist").
+  const [prevView, setPrevView] = useState(view)
+  if (view !== prevView) {
+    setPrevView(view)
+    setSorting(DEFAULT_SORT[view])
+  }
 
   const data = useMemo(() => selectRows(rows, view), [rows, view])
   const columns = useMemo(() => buildColumns(view, clip), [view, clip])

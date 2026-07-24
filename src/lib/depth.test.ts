@@ -152,7 +152,7 @@ describe('wrapper arb helpers', () => {
   })
 
   it('applyWrap decorates without touching capturable', () => {
-    const w: Wrap = { at: 1, route: 'x>on', ondo_px: 325, net_pct: 0.4 }
+    const w: Wrap = { at: 1, route: 'x>on', ondo_px: 325, x_quote_px: 324, net_pct: 0.4 }
     const out = applyWrap(
       [rowFix({ name: 'A', capturable: true }), rowFix({ name: 'B' })],
       new Map([['A', w]]),

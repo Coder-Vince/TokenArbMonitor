@@ -4,7 +4,7 @@
 // ~1/s sustained), on a 20s TTL so most 8s polls reuse the cache.
 import { getJson, JUP_BASE, JUP_HEADERS } from './snapshot'
 import type { Refined, Row, UnivEntry, Wrap } from './snapshot'
-import { CLIP_SIZES, DEFAULT_CLIP } from './clips'
+import { CLIP_SIZES, DEFAULT_CLIP, WRAP_FLOOR_PCT } from './clips'
 import { quotesFromLegs, TAKER_FEE_PCT, walkBook } from './exec'
 import type { Level } from './exec'
 import { bookLevels } from './feed/book'
@@ -167,8 +167,9 @@ async function legPrices(
 // ---- wrapper arb: xStock vs Ondo RFQ (same wallet, no transfer leg) ----
 const WRAP_TTL_MS = 60_000 // Ultra budget: refresh at most once a minute
 const WRAP_STALE_MS = 300_000 // serve a stale wrap this long when refresh fails (429s)
-const WRAP_TOP = 4
-const WRAP_FLOOR_PCT = 0.3 // NAV gap must clear the ~0.3% RFQ round-trip to be worth a quote
+// 8 with a key (free tier: 1 req/s shared bucket, sequential+spaced fits);
+// the unkeyed lite tier only sustains ~4.
+const WRAP_TOP = process.env.JUP_API_KEY ? 8 : 4
 const WRAP_SPACING_MS = 1_500 // between Ultra calls — lite tier limits are harsh
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -273,6 +274,8 @@ export async function refineWrappers(
         at: Date.now(),
         route,
         ondo_px: ondoPx,
+        // the non-Ondo leg is the xStock AMM fill
+        x_quote_px: route === 'x>on' ? buyPx : sellPx,
         net_pct: buyPx > 0 ? ((sellPx - buyPx) / buyPx) * 100 : null,
       }
       wrapCache.set(r.name, w)
