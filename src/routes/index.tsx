@@ -158,14 +158,16 @@ function HelpPopover() {
               that flashes for a poll is a mirage.
             </p>
             <p>
-              <span className="text-amber-400">NET</span> already includes taker fees (config in{' '}
-              <span className="font-mono text-zinc-300">src/lib/depth.ts</span>) and real depth at
-              the selected clip. It assumes{' '}
+              <span className="text-amber-400">NET</span> and{' '}
+              <span className="text-amber-400">WNET</span> include taker fees (config in{' '}
+              <span className="font-mono text-zinc-300">src/lib/exec.ts</span>) and real executable
+              depth: Kraken/Bybit legs are walked from live streamed order books for every name;
+              Jupiter and Ondo legs are real swap/RFQ quotes, rationed by rate limits (hover an
+              empty cell for why). Cross-venue numbers assume{' '}
               <span className="font-semibold text-zinc-100">
                 pre-positioned inventory on both venues
               </span>{' '}
-              — transfer/rebalance cost is not modeled. Only the top L1 candidates get
-              depth-refined (rate limits); the rest show <span className="text-zinc-300">—</span>.
+              — transfer/rebalance cost is not modeled.
             </p>
           </div>
         </div>
@@ -256,8 +258,9 @@ function Home() {
             TokenArb <span className="font-normal text-zinc-500">Monitor</span>
           </h1>
           <p className="mt-1 text-sm text-zinc-500">
-            Live xStock spreads across{' '}
-            <span className="text-zinc-400">Kraken · Bybit · Jupiter · Kraken perp</span> + NAV.{' '}
+            Tokenized-equity arb, live: <span className="text-zinc-400">xStock ↔ Ondo</span>{' '}
+            wrappers · NAV · perp carry, across{' '}
+            <span className="text-zinc-400">Kraken · Bybit · Jupiter</span>.{' '}
             <UpdatedAgo
               updatedAt={q.dataUpdatedAt}
               isFetching={q.isFetching}
