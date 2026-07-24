@@ -96,6 +96,9 @@ export type Row = {
   // wrapper-arb driver: Jupiter AMM price vs NAV (what the x↔on trade sees)
   wrap_gap_pct: number | null
   has_ondo: boolean
+  // age of the Jupiter price in seconds, from its Solana slot vs the newest
+  // slot in the same sweep (~0.4s/slot) — old = the pool hasn't traded
+  jup_px_age_s: number | null
 }
 
 // Minimal structural shape of the Bybit perp feed (defined here, not imported
@@ -211,7 +214,12 @@ async function fetchBybit(): Promise<Fetched<Bybit>> {
   return { data: out, health: healthOf(failed, 1, Object.keys(out).length) }
 }
 
-export type Jup = Record<string, { px: number | null; nav: number | null; nav_ts: string | null }>
+export type Jup = Record<
+  string,
+  // block = Solana slot the price was computed at (price/v3 blockId) — thin
+  // pools only update on trades, so an old slot means an old price
+  { px: number | null; nav: number | null; nav_ts: string | null; block?: number | null }
+>
 
 // Last good price/v3 sweep — a transient 429/outage serves this (≤90s old) as
 // 'partial' instead of flapping the whole J leg to 'down' and emptying the
@@ -235,6 +243,7 @@ async function fetchJupiter(mints: string[]): Promise<Fetched<Jup>> {
             px: v.usdPrice != null ? Number(v.usdPrice) : null,
             nav: sd.price != null ? Number(sd.price) : null,
             nav_ts: sd.updatedAt ?? null,
+            block: v.blockId != null ? Number(v.blockId) : null,
           }
         }
       } catch {
@@ -366,6 +375,13 @@ export function buildRows(
 ): Row[] {
   const rows: Row[] = []
 
+  // newest Solana slot seen in this price sweep = "now" for feed-age math
+  const SLOT_SECS = 0.4
+  let maxBlock: number | null = null
+  for (const j of Object.values(jd)) {
+    if (j.block != null && (maxBlock == null || j.block > maxBlock)) maxBlock = j.block
+  }
+
   for (const [name, e] of entries) {
     const spots: Record<string, { mid: number; vol: number; bid: number; ask: number }> = {}
     if (e.kraken_spot && kd[e.kraken_spot]) {
@@ -496,6 +512,8 @@ export function buildRows(
         : null
     const wrap_gap_pct =
       prices.J != null && nav != null && nav > 0 ? ((prices.J - nav) / nav) * 100 : null
+    const jup_px_age_s =
+      jrec?.block != null && maxBlock != null ? (maxBlock - jrec.block) * SLOT_SECS : null
 
     rows.push({
       name,
@@ -531,6 +549,7 @@ export function buildRows(
       fund_diff_pct,
       wrap_gap_pct,
       has_ondo: e.ondo_mint != null,
+      jup_px_age_s,
     })
   }
 

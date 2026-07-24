@@ -128,6 +128,25 @@ describe('NAV', () => {
     expect(r.nav_gap_pct).toBeNull() // 11.1% gap = bad print
   })
 
+  it('derives feed age from Solana slots (newest in sweep = now)', () => {
+    const rows = buildRows(
+      [
+        ['LAGGY', entry({ mint: 'MintL', jup_liq: 50_000 })],
+        ['FRESH', entry({ mint: 'MintF', jup_liq: 50_000 })],
+      ],
+      {},
+      {},
+      {
+        MintL: { px: 100, nav: null, nav_ts: null, block: 1_000 }, // 900 slots behind
+        MintF: { px: 200, nav: null, nav_ts: null, block: 1_900 },
+      },
+      {},
+      NOW,
+    )
+    expect(rows[0].jup_px_age_s).toBeCloseTo(900 * 0.4, 9) // 6 minutes stale
+    expect(rows[1].jup_px_age_s).toBe(0)
+  })
+
   it('computes wrap_gap_pct from the Jupiter AMM price vs NAV', () => {
     const r = run(
       entry({ mint: 'MintX', jup_liq: 50_000, ondo_mint: 'mO', ondo_decimals: 9 }),

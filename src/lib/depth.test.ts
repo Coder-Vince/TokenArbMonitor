@@ -92,6 +92,7 @@ const rowFix = (o: Partial<Row>): Row => ({
   fund_diff_pct: null,
   wrap_gap_pct: null,
   has_ondo: false,
+  jup_px_age_s: null,
   ...o,
 })
 

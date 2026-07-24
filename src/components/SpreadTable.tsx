@@ -111,18 +111,22 @@ const cJup = col.accessor('jupiter', {
   cell: (c) => {
     const r = c.row.original
     const v = c.getValue()
-    // stale-price guard: the executed wrap quote implies a different AMM price
-    // than the L1 feed shows (thin pools lag the price endpoint)
+    // Two staleness guards, most precise wins:
+    // 1. quote divergence — an executed wrap quote implies a different price
+    // 2. feed age — the pool's price is from an old Solana slot (no trades)
     const q = r.wrap?.x_quote_px
-    const stalePx = q != null && v != null && v > 0 && Math.abs(q - v) / v > 0.01
+    const divergent = q != null && v != null && v > 0 && Math.abs(q - v) / v > 0.01
+    const old = r.jup_px_age_s != null && r.jup_px_age_s > 120
+    const warn = divergent
+      ? `Stale price — the live quote implies ≈${fmt(q)} for this pool. Trust the quote, not this column.`
+      : old
+        ? `Pool hasn't traded in ~${dur(r.jup_px_age_s! * 1000)} — this price is from then; the market has moved since.`
+        : null
     return (
       <span>
         <LiveNum value={v} />
-        {stalePx && (
-          <span
-            className="ml-1 cursor-help text-amber-400"
-            title={`Stale price — the live quote implies ≈${fmt(q)} for this pool. Trust the quote, not this column.`}
-          >
+        {warn && (
+          <span className="ml-1 cursor-help text-amber-400" title={warn}>
             ⚠
           </span>
         )}
