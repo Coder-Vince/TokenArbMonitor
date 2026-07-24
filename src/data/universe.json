@@ -5,840 +5,1080 @@
    "jup_liq": 91544.91,
    "kraken_spot": "AAPLxUSD",
    "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
-   "perp": "PF_AAPLXUSD"
+   "perp": "PF_AAPLXUSD",
+   "ondo_mint": "123mYEnRLM2LLYsJW3K6oyYh8uP1fngj732iG638ondo",
+   "ondo_decimals": 9
   },
   "ABBV": {
    "bybit": null,
    "jup_liq": 2.02,
    "kraken_spot": "ABBVxUSD",
    "mint": "XswbinNKyPmzTa5CskMbCPvMW6G5CMnZXZEeQSSQoie",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "MFerpBVGKZh2jXN7cbJdXRXQTp6j6pbSnSZrfWrondo",
+   "ondo_decimals": 9
   },
   "ABT": {
    "bybit": null,
    "jup_liq": 379.31,
    "kraken_spot": "ABTxUSD",
    "mint": "XsHtf5RpxsQ7jeJ9ivNewouZKJHbPxhPoEy6yYvULr7",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "129gRoHKhVg7CvPMrqVsEB4uYZo6zV4yDZX6NBg9ondo",
+   "ondo_decimals": 9
   },
   "ACN": {
    "bybit": null,
    "jup_liq": 57.03,
    "kraken_spot": "ACNxUSD",
    "mint": "Xs5UJzmCRQ8DWZjskExdSQDnbE6iLkRu2jjrRAB1JSU",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "12LxMMJYVSf4LoeqjFE47BQQNRciaH9E3nbDfjH4ondo",
+   "ondo_decimals": 9
   },
   "ADBE": {
    "bybit": null,
    "jup_liq": 0.67,
    "kraken_spot": "ADBExUSD",
    "mint": "XsDZMGEU8zadWFCkTtPBoPWYcUX3JHVmghnwf2Mve2q",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "12Rh6JhfW4X5fKP16bbUdb4pcVCKDHFB48x8GG33ondo",
+   "ondo_decimals": 9
   },
   "AMAT": {
    "bybit": null,
    "jup_liq": 1.05,
    "kraken_spot": "AMATxUSD",
    "mint": "XsQZdaWUAGC4R3fgD2N1fupKvJfJq6YM51ccnsLUWFA",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "7eRX747PSbVtGVx3qD5UFdkNM2BfTy86ikUiCMhondo",
+   "ondo_decimals": 9
   },
   "AMBR": {
    "bybit": null,
    "jup_liq": 328.9,
    "kraken_spot": "AMBRxUSD",
    "mint": "XsaQTCgebC2KPbf27KUhdv5JFvHhQ4GDAPURwrEhAzb",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "AMD": {
    "bybit": null,
    "jup_liq": 1143.79,
    "kraken_spot": "AMDxUSD",
    "mint": "XsXcJ6GZ9kVnjqGsjBnktRcuwMBmvKWh8S93RefZ1rF",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "14diAn5z8kjrKwSC8WLqvBqqe5YmihJhjxRxd8Z6ondo",
+   "ondo_decimals": 9
   },
   "AMZN": {
    "bybit": "AMZNXUSDT",
    "jup_liq": 167805.63,
    "kraken_spot": "AMZNxUSD",
    "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "14Tqdo8V1FhzKsE3W2pFsZCzYPQxxupXRcqw9jv6ondo",
+   "ondo_decimals": 9
   },
   "ANET": {
    "bybit": null,
    "jup_liq": 1.35,
    "kraken_spot": "ANETxUSD",
    "mint": "XsrsM2RgtYxXqxmy4iWgxQJUkkHG1U5wzi74sVNUW8m",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "Cq6QtvHpXbJWtFaiMhUDtHy8YVZ95gcD1oZ1cohondo",
+   "ondo_decimals": 9
   },
   "APLD": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "APLDxUSD",
    "mint": "Xs2ZEuDVSQkNnXHqfqEYKVShLHpecyKfdfpEYwiHtQE",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "B6WqvLGXdGqpw7qgxeb5EGiRZEYo2apWpQybjYuondo",
+   "ondo_decimals": 9
   },
   "APP": {
    "bybit": null,
    "jup_liq": 18.48,
    "kraken_spot": "APPxUSD",
    "mint": "XsPdAVBi8Zc1xvv53k4JcMrQaEDTgkGqKYeh7AYgPHV",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "14Z8rQQe2Aza33YgEUmj3g3QGNz8DXLiFPuCnsD1ondo",
+   "ondo_decimals": 9
   },
   "ASML": {
    "bybit": null,
    "jup_liq": 0.33,
    "kraken_spot": "ASMLxUSD",
    "mint": "XshuHQ6o6SVpUNawvnnTMxsZ4tacZsNgVCLorv7TkFq",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "1eLZPRsn8bAKmoxsqDMH9Q2m2k7GMNp6RLSQGm8ondo",
+   "ondo_decimals": 9
   },
   "ASTS": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "ASTSxUSD",
    "mint": "XsR4LAtaBgTKTRUhiijY1ba13nx4bepeEcag2Pr4dZ1",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "B6ry9goGNvVbhq7gWHzs3p6emJ1gLaMhu4By9TTondo",
+   "ondo_decimals": 9
   },
   "AVGO": {
    "bybit": null,
    "jup_liq": 53338.98,
    "kraken_spot": "AVGOxUSD",
    "mint": "XsgSaSvNSqLTtFuyWPBhK9196Xb9Bbdyjj4fH3cPJGo",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "1FWZtdWN7y38BSXGzbs8D6Shk88oL9atDNgbVz9ondo",
+   "ondo_decimals": 9
   },
   "AZN": {
    "bybit": null,
    "jup_liq": 1333.48,
    "kraken_spot": "AZNxUSD",
    "mint": "Xs3ZFkPYT2BN7qBMqf1j1bfTeTm1rFzEFSsQ1z3wAKU",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "BAC": {
    "bybit": null,
    "jup_liq": 869.89,
    "kraken_spot": "BACxUSD",
    "mint": "XswsQk4duEQmCbGzfqUUWYmi7pV7xpJ9eEmLHXCaEQP",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "Wk8gC6iTNp8dqd4ghkJ3h1giiUnyhykwHh7tYWjondo",
+   "ondo_decimals": 9
   },
   "BITX": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "BITXxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "BMNR": {
    "bybit": null,
    "jup_liq": 123.72,
    "kraken_spot": "BMNRxUSD",
    "mint": "XsrBCwaH8c46xiqXBChzobgufRKxQxAWUWbndgBNzFn",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "MYXqkDYbzr7vjXAz2BapR4AiYRXzoikGirrLoRzondo",
+   "ondo_decimals": 9
   },
   "BOT": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "BOTxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "BRK.B": {
    "bybit": null,
    "jup_liq": 19124.86,
    "kraken_spot": "BRK.BxUSD",
    "mint": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "BSP": {
    "bybit": null,
    "jup_liq": 16.57,
    "kraken_spot": "BSPxUSD",
    "mint": "XsYMHtwJcWon5GkPHzdDbCCztKtKzEurJnbydxgjsqS",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "BTBT": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "BTBTxUSD",
    "mint": "XsPLBFy59Q3hY59KLAJur8QyvziMF4xUxGTxXqXE7cT",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "BTGO": {
    "bybit": null,
    "jup_liq": 1.36,
    "kraken_spot": "BTGOxUSD",
    "mint": "XsvHMmbDcd14DHHW16PkxPGW7ks77ehxUv1E9Zmxgj4",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "bgJWGuQxyoyFeXwzYZKBmoujVdatGFYPNFnv1a6ondo",
+   "ondo_decimals": 9
   },
   "CEG": {
    "bybit": null,
    "jup_liq": 1.74,
    "kraken_spot": "CEGxUSD",
    "mint": "Xssu2cDLdZXZYrq17frTVrb3meumRCAzEf7pXyxoWVN",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "7NWHifsBnn9DimUeNnsHdEXkTZhXmJTiXxcCngBondo",
+   "ondo_decimals": 9
   },
   "CLSK": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "CLSKxUSD",
    "mint": "Xsn3H7ACEpSF2ULxeiD6kW4jRZXpurh8ZPttyfoS56W",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "CMCSA": {
    "bybit": null,
-   "jup_liq": 482.0,
+   "jup_liq": 482,
    "kraken_spot": "CMCSAxUSD",
    "mint": "XsvKCaNsxg2GN8jjUmq71qukMJr7Q1c5R2Mk9P8kcS8",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "COIN": {
    "bybit": "COINXUSDT",
    "jup_liq": 651553.26,
    "kraken_spot": "COINxUSD",
    "mint": "Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "5u6KDiNJXxX4rGMfYT4BApZQC5CuDNrG6MHkwp1ondo",
+   "ondo_decimals": 9
   },
   "COPX": {
    "bybit": null,
    "jup_liq": 0.02,
    "kraken_spot": "COPXxUSD",
    "mint": "XsybfiKkD4UmjkAGT2uR8X2sq9AWFtvGJM2KTffoALZ",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "X7j77hTmjZJbepkXXBcsEapM8qNgdfihkFj6CZ5ondo",
+   "ondo_decimals": 9
   },
   "CORZ": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "CORZxUSD",
    "mint": "XsBGEXxbBcuu8Nrokj14G8v4ezT3JYWWLneTzXK8t6Z",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "CRCL": {
    "bybit": "CRCLXUSDT",
    "jup_liq": 1570735.21,
    "kraken_spot": "CRCLxUSD",
    "mint": "XsueG8BtpquVJX9LVLLEGuViXUungE6WmK5YZ3p3bd1",
-   "perp": "PF_CRCLXUSD"
+   "perp": "PF_CRCLXUSD",
+   "ondo_mint": "6xHEyem9hmkGtVq6XGCiQUGpPsHBaoYuYdFNZa5ondo",
+   "ondo_decimals": 9
   },
   "CRM": {
    "bybit": null,
    "jup_liq": 0.02,
    "kraken_spot": "CRMxUSD",
    "mint": "XsczbcQ3zfcgAEt9qHQES8pxKAVG5rujPSHQEXi4kaN",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "7D7ukbcnUNYt7Et5vtsDZhAy28MKu9pkHka1Hp9ondo",
+   "ondo_decimals": 9
   },
   "CRWD": {
    "bybit": null,
    "jup_liq": 48.48,
    "kraken_spot": "CRWDxUSD",
    "mint": "Xs7xXqkcK7K8urEqGg52SECi79dRp2cEKKuYjUePYDw",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "cdKfoNjbXgnSuxvoajhtH3uixfZhq1YXhQsS1Rwondo",
+   "ondo_decimals": 9
   },
   "CSCO": {
    "bybit": null,
    "jup_liq": 305.94,
    "kraken_spot": "CSCOxUSD",
    "mint": "Xsr3pdLQyXvDJBFgpR5nexCEZwXvigb8wbPYp4YoNFf",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "7DWcZE1uVc8m2mf9pV8KNov28ET7HsvHkhrhgr9ondo",
+   "ondo_decimals": 9
   },
   "CVX": {
    "bybit": null,
    "jup_liq": 2812.93,
    "kraken_spot": "CVXxUSD",
    "mint": "XsNNMt7WTNA2sV3jrb1NNfNgapxRF5i4i6GcnTRRHts",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "7tgKziACteG26VjV5xKufojKxwTgCFyTwmWUmz5ondo",
+   "ondo_decimals": 9
   },
   "DAX": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "DAXxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "DELL": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "DELLxUSD",
    "mint": "Xsu7Tc5J2fVUE4H5vYAiSr34cvLJeCsYPMjAYnayQn6",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "DFDV": {
    "bybit": null,
    "jup_liq": 2222.68,
    "kraken_spot": "DFDVxUSD",
    "mint": "Xs2yquAgsHByNzx68WJC55WHjHBvG9JsMB7CWjTLyPy",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "DHR": {
    "bybit": null,
    "jup_liq": 0.25,
    "kraken_spot": "DHRxUSD",
    "mint": "Xseo8tgCZfkHxWS9xbFYeKFyMSbWEvZGFV1Gh53GtCV",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "ENHA": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "ENHAxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "ETN": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "ETNxUSD",
    "mint": "Xs8S5L4HkJpeBWF1J4oyUX6rVwGHmG7GZ7PiChPt7nY",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "BpYiU1dBXU1fdB64jbR93wHEw3Y47QeRLZvUyLQondo",
+   "ondo_decimals": 9
   },
   "EWG": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "EWGxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "EWQ": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "EWQxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "EWU": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "EWUxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "EWY": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "EWYxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": "C8pSaSgjkiTWixS3GM6Hxd6HKnKrgAbY9WDgfVeondo",
+   "ondo_decimals": 9
   },
   "FAAA": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "FAAAxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "FEZ": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "FEZxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "FGDL": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "FGDLxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "FLBL": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "FLBLxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "FLQM": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "FLQMxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "FSML": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "FSMLxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "GDX": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "GDXxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "GEV": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "GEVxUSD",
    "mint": "XswXzAsMV9kebQjCVtr1btvrQgQ7C4C9kKgH4QYAVzw",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "CgZSv89BL58ybWfWobANKEU8nV9jYfFw23G2DZEondo",
+   "ondo_decimals": 9
   },
   "GLD": {
    "bybit": null,
    "jup_liq": 84633.24,
    "kraken_spot": "GLDxUSD",
    "mint": "Xsv9hRk1z5ystj9MhnA7Lq4vjSsLwzL2nxrwmwtD3re",
-   "perp": "PF_GLDXUSD"
+   "perp": "PF_GLDXUSD",
+   "ondo_mint": "hWfiw4mcxT8rnNFkk6fsCQSxoxgZ9yVhB6tyeVcondo",
+   "ondo_decimals": 9
   },
   "GLXY": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "GLXYxUSD",
    "mint": "Xs3c2aZenyRQwXjki5MDxJEJ2km27ef2rWQMFWx7QKJ",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "CkWmEM2J79k6AjAwyQVHXteFucAL1zQrKLxLqJHondo",
+   "ondo_decimals": 9
   },
   "GME": {
    "bybit": null,
    "jup_liq": 202.98,
    "kraken_spot": "GMExUSD",
    "mint": "Xsf9mBktVB9BSU5kf4nHxPq5hCBJ2j2ui3ecFGxPRGc",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "aznKt8v32CwYMEcTcB4bGTv8DXWStCpHrcCtyy7ondo",
+   "ondo_decimals": 9
   },
   "GOOGL": {
    "bybit": "GOOGLXUSDT",
    "jup_liq": 249348.62,
    "kraken_spot": "GOOGLxUSD",
    "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
-   "perp": "PF_GOOGLXUSD"
+   "perp": "PF_GOOGLXUSD",
+   "ondo_mint": "bbahNA5vT9WJeYft8tALrH1LXWffjwqVoUbqYa1ondo",
+   "ondo_decimals": 9
   },
   "GS": {
    "bybit": null,
    "jup_liq": 145.37,
    "kraken_spot": "GSxUSD",
    "mint": "XsgaUyp4jd1fNBCxgtTKkW64xnnhQcvgaxzsbAq5ZD1",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "BchJRy2snmhJZf3rQ9LJ3ePs2BGfYgfvQNo31d2ondo",
+   "ondo_decimals": 9
   },
   "HD": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": null,
    "mint": "XszjVtyhowGjSC5odCqBpW1CtXXwXjYokymrk7fGKD3",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "MtEXKVN3Pcggy8MPA3eJr15H6SK3RXheScqj9qtondo",
+   "ondo_decimals": 9
   },
   "HIMS": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "HIMSxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": "bdh3njeo19d2TBLAKTGvCWdSoArfVw8uZBAJHY4ondo",
+   "ondo_decimals": 9
   },
   "HON": {
    "bybit": null,
    "jup_liq": 0.29,
    "kraken_spot": "HONxUSD",
    "mint": "XsRbLZthfABAPAfumWNEJhPyiKDW6TvDVeAeW7oKqA2",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "HOOD": {
    "bybit": "HOODXUSDT",
    "jup_liq": 184445.4,
    "kraken_spot": "HOODxUSD",
    "mint": "XsvNBAYkrDRNhA7wPHQfX3ZUXZyZLdnCQDfHZ56bzpg",
-   "perp": "PF_HOODXUSD"
+   "perp": "PF_HOODXUSD",
+   "ondo_mint": "BVdXGvmgi6A9oAiwWvBvP76fyTqcCNRJMM7zMN6ondo",
+   "ondo_decimals": 9
   },
   "HUT": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "HUTxUSD",
    "mint": "XsG5QyZTQnVSpsXRpD92K5ZGoxXjsmfTyx7fW7r18DV",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "IBM": {
    "bybit": null,
    "jup_liq": 496.13,
    "kraken_spot": "IBMxUSD",
    "mint": "XspwhyYPdWVM8XBHZnpS9hgyag9MKjLRyE3tVfmCbSr",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "C8bZkgSxXkyT1RgxByp2teJ24hgimPLoyEYoNa9ondo",
+   "ondo_decimals": 9
   },
   "IEMG": {
    "bybit": null,
    "jup_liq": 0.41,
    "kraken_spot": "IEMGxUSD",
    "mint": "XsFnZawJdLdXfBSEt5Vw29K5vdBiHotdPLjUPafpfHs",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "cdVNL7wK8mf1UCDqM6zdrziRv4hmvqWhXeTcck2ondo",
+   "ondo_decimals": 9
   },
   "IJR": {
    "bybit": null,
    "jup_liq": 1.38,
    "kraken_spot": "IJRxUSD",
    "mint": "XsyZcb97BzETAqi9BoP2C9D196MiMNBisGMVNje2Thz",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "INTC": {
    "bybit": null,
    "jup_liq": 18124.81,
    "kraken_spot": "INTCxUSD",
    "mint": "XshPgPdXFRWB8tP1j82rebb2Q9rPgGX37RuqzohmArM",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "cJpUMp5R7rZ6fGeLHbHhrRuJzK9mkyKDjZqNpT3ondo",
+   "ondo_decimals": 9
   },
   "IQM": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "IQMxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "IREN": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "IRENxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": "13QHuepdhtJ3urNsV9i1hdL8nQoca2G7ZaLzb5FYondo",
+   "ondo_decimals": 9
   },
   "ITA": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "ITAxUSD",
    "mint": "XsXoAR52Q2NYFkYiNqhCq4FauvyA1tdRsrmEYNf9fuh",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "DDcAL93Urf7KrPntvKULnZoFs4Wdee1LkkJqLpjondo",
+   "ondo_decimals": 9
   },
   "IWM": {
    "bybit": null,
    "jup_liq": 151.99,
    "kraken_spot": "IWMxUSD",
    "mint": "XsbELVbLGBkn7xfMfyYuUipKGt1iRUc2B7pYRvFTFu3",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "dvj2kKFSyjpnyYSYppgFdAEVfgjMEoQGi9VaV23ondo",
+   "ondo_decimals": 9
   },
   "JAAA": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "JAAAxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": "KZtqx9BJbpcGY7vdzhqPXM3ECKChxE5YhXaDiwRondo",
+   "ondo_decimals": 9
   },
   "JNJ": {
    "bybit": null,
    "jup_liq": 29.16,
    "kraken_spot": "JNJxUSD",
    "mint": "XsGVi5eo1Dh2zUpic4qACcjuWGjNv8GCt3dm5XcX6Dn",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "KUXt7LzHWSQXp5eyqMZRxWjAP6yM8BUh4LRHwiwondo",
+   "ondo_decimals": 9
   },
   "JPM": {
    "bybit": null,
    "jup_liq": 906.8,
    "kraken_spot": "JPMxUSD",
    "mint": "XsMAqkcKsUewDrzVkait4e5u4y8REgtyS7jWgCpLV2C",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "E5Gczsavxcomqf6Cw1sGCKLabL1xYD2FzKxVoB4ondo",
+   "ondo_decimals": 9
   },
   "JPST": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "JPSTxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "KLAC": {
    "bybit": null,
    "jup_liq": 3.77,
    "kraken_spot": "KLACxUSD",
    "mint": "Xsw2uU1i8tHjbgstUbtt3m6kg7BS7AgG5aj8z7ddmmN",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "149o8ppQf9SzKCKXZ4v3dzHkwumvtQSRzSEkr29uondo",
+   "ondo_decimals": 9
   },
   "KO": {
    "bybit": null,
    "jup_liq": 5392.98,
    "kraken_spot": "KOxUSD",
    "mint": "XsaBXg8dU5cPM6ehmVctMkVqoiRG2ZjMo1cyBJ3AykQ",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "e6G4pfFcrdKxJuZ4YXixRFfMbpMvgXG2Mjcus71ondo",
+   "ondo_decimals": 9
   },
   "KRAQ": {
    "bybit": null,
    "jup_liq": 0.13,
    "kraken_spot": "KRAQxUSD",
    "mint": "XsAiRejKuvLAdq9KtedrMSrabz7SWdzKoVK6Qgac1Ki",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "LIN": {
    "bybit": null,
    "jup_liq": 989.49,
    "kraken_spot": "LINxUSD",
    "mint": "XsSr8anD1hkvNMu8XQiVcmiaTP7XGvYu7Q58LdmtE8Z",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "Edik9MoFp8LAXS9HNu2gRFyihwYqDqv4ZmNmVT9ondo",
+   "ondo_decimals": 9
   },
   "LITE": {
    "bybit": null,
    "jup_liq": 1.04,
    "kraken_spot": "LITExUSD",
    "mint": "XsexQ9qqNbDkLE6XwCN9ceVhLo8Lxc7UheVR6eBkKyo",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "LLY": {
    "bybit": null,
    "jup_liq": 4639.79,
    "kraken_spot": "LLYxUSD",
    "mint": "Xsnuv4omNoHozR6EEW5mXkw8Nrny5rB3jVfLqi6gKMH",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "eGGxZwNSfuNKRqQLKaz2hc4QkA2mau7skyxPdj7ondo",
+   "ondo_decimals": 9
   },
   "LNG": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "LNGxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "LRCX": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "LRCXxUSD",
    "mint": "XsSN912SN4Whn2xn59vWZHt1uLbw9WnoNGp5MigmHFf",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "wFJoeEYpKg9oRhyJy6BWTT3J95gmXBLvoeikDQNondo",
+   "ondo_decimals": 9
   },
   "MA": {
    "bybit": null,
    "jup_liq": 222.9,
    "kraken_spot": null,
    "mint": "XsApJFV9MAktqnAc6jqzsHVujxkGm9xcSUffaBoYLKC",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "EsVHcyRxXFJCLMiuYLWhoDygrNe1BJGpYeZ17X7ondo",
+   "ondo_decimals": 9
   },
   "MARA": {
    "bybit": null,
    "jup_liq": 0.06,
    "kraken_spot": "MARAxUSD",
    "mint": "XsguBZPkM9BDmxspmWe29EmrYZBv21ENcC27Pqh7grB",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "ETCJUmuhs5aY62xgEVWCZ5JR8KPdeXUaJz3LuC5ondo",
+   "ondo_decimals": 9
   },
   "MCD": {
    "bybit": "MCDXUSDT",
    "jup_liq": 6956.73,
    "kraken_spot": "MCDxUSD",
    "mint": "XsqE9cRRpzxcGKDXj1BJ7Xmg4GRhZoyY1KpmGSxAWT2",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "EUbJjmDt8JA222M91bVLZs211siZ2jzbFArH9N3ondo",
+   "ondo_decimals": 9
   },
   "MDT": {
    "bybit": null,
    "jup_liq": 67.17,
    "kraken_spot": "MDTxUSD",
    "mint": "XsDgw22qRLTv5Uwuzn6T63cW69exG41T6gwQhEK22u2",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "META": {
    "bybit": "METAXUSDT",
    "jup_liq": 110923.33,
    "kraken_spot": "METAxUSD",
    "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "fDxs5y12E7x7jBwCKBXGqt71uJmCWsAQ3Srkte6ondo",
+   "ondo_decimals": 9
   },
   "MOO": {
    "bybit": null,
    "jup_liq": 0.4,
    "kraken_spot": "MOOxUSD",
    "mint": "Xs72K1Ta1D5ccNy3RzSyQWGgZywWvphX78pL8WBk1Bo",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "MRK": {
    "bybit": null,
    "jup_liq": 109.96,
    "kraken_spot": "MRKxUSD",
    "mint": "XsnQnU7AdbRZYe2akqqpibDdXjkieGFfSkbkjX1Sd1X",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "bn1fb8dwzafGePqNPrM8m8cbAKQiFqeEPuZkPySondo",
+   "ondo_decimals": 9
   },
   "MRVL": {
    "bybit": null,
    "jup_liq": 512.15,
    "kraken_spot": "MRVLxUSD",
    "mint": "XsuxRGDzbLjnJ72v74b7p9VY6N66uYgTCyfwwRjVCJA",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "FovBwhoV5KQjZCdhoM6jgXYwXLX3F8vgAfvmLH7ondo",
+   "ondo_decimals": 9
   },
   "MSFT": {
    "bybit": null,
    "jup_liq": 105410.94,
    "kraken_spot": "MSFTxUSD",
    "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "FRmH6iRkMr33DLG6zVLR7EM4LojBFAuq6NtFzG6ondo",
+   "ondo_decimals": 9
   },
   "MSTR": {
    "bybit": null,
    "jup_liq": 506983.84,
    "kraken_spot": "MSTRxUSD",
    "mint": "XsP7xzNPvEHS1m6qfanPUGjNmdnmsLKEoNAnHjdxxyZ",
-   "perp": "PF_MSTRXUSD"
+   "perp": "PF_MSTRXUSD",
+   "ondo_mint": "FSz4ouiqXpHuGPcpacZfTzbMjScoj5FfzHkiyu2ondo",
+   "ondo_decimals": 9
   },
   "MU": {
    "bybit": null,
    "jup_liq": 326.61,
    "kraken_spot": "MUxUSD",
    "mint": "XsQLZycSZ7QnBBdBXQaTbQdiUcbRqjNJgyBGAMzhHav",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "Fz9edBpaURPPzpKVRR1A8PENYDEgHqwx5D5th28ondo",
+   "ondo_decimals": 9
   },
   "NET": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "NETxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "NFLX": {
    "bybit": null,
    "jup_liq": 310.88,
    "kraken_spot": "NFLXxUSD",
    "mint": "XsEH7wWfJJu2ZT3UCFeVfALnVA6CP5ur7Ee11KmzVpL",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "g4KnPrxPLeeKkwvDmZFMtYQPM64eHeShbD55vK6ondo",
+   "ondo_decimals": 9
   },
   "NLR": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "NLRxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "NVDA": {
    "bybit": "NVDAXUSDT",
    "jup_liq": 1917354.01,
    "kraken_spot": "NVDAxUSD",
    "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
-   "perp": "PF_NVDAXUSD"
+   "perp": "PF_NVDAXUSD",
+   "ondo_mint": "gEGtLTPNQ7jcg25zTetkbmF7teoDLcrfTnQfmn2ondo",
+   "ondo_decimals": 9
   },
   "NVO": {
    "bybit": null,
    "jup_liq": 200.9,
    "kraken_spot": "NVOxUSD",
    "mint": "XsfAzPzYrYjd4Dpa9BU3cusBsvWfVB9gBcyGC87S57n",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "GeV7S8vjP8qdYZpdGv2Xi6e7MUMCk8NAAp2z7g5ondo",
+   "ondo_decimals": 9
   },
   "OKLO": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "OKLOxUSD",
    "mint": "XsJb1p4Ks6VFggq68JyMz7S3kdRfkqh4wA6EMyxi4DD",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "m6oDLvJT7rY7M1TxuLWP3pWmAPg2cCWDQR1NKiEondo",
+   "ondo_decimals": 9
   },
   "ONDS": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "ONDSxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": "7qy1j4Mechfyr6uAST3djH4vk4kiEYC2cjEytXdondo",
+   "ondo_decimals": 9
   },
   "OPEN": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "OPENxUSD",
    "mint": "XsGtpmjhmC8kyjVSWL4VicGu36ceq9u55PTgF8bhGv6",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "ou1uE526v7zmUYP2qCb2LJgfXAyWAtWS9SETtr8ondo",
+   "ondo_decimals": 9
   },
   "ORCL": {
    "bybit": null,
    "jup_liq": 1303.06,
    "kraken_spot": "ORCLxUSD",
    "mint": "XsjFwUPiLofddX5cWFHW35GCbXcSu1BCUGfxoQAQjeL",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "GmDADFpfwjfzZq9MfCafMDTS69MgVjtzD7Fd9a4ondo",
+   "ondo_decimals": 9
   },
   "PALL": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "PALLxUSD",
    "mint": "XsTTtPA5V19YwHKDv4xeVXNM6kdsQNJvg3MyWkRUckt",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "P7hTXnKk2d2DyqWnefp5BSroE1qjjKpKxg9SxQqondo",
+   "ondo_decimals": 9
   },
   "PANW": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "PANWxUSD",
    "mint": "XsQ6NfzzLH8nspjrB9X8R2K64Zz7Tnxqu12juDiMPMW",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "M7hVQomhw4Q2D2op3HvBrZjHu9SryjNvD5haEZ1ondo",
+   "ondo_decimals": 9
   },
   "PEP": {
    "bybit": null,
    "jup_liq": 276.83,
    "kraken_spot": "PEPxUSD",
    "mint": "Xsv99frTRUeornyvCfvhnDesQDWuvns1M852Pez91vF",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "gud6b3fYekjhMG5F818BALwbg2vt4JKoow59Md9ondo",
+   "ondo_decimals": 9
   },
   "PFE": {
    "bybit": null,
    "jup_liq": 181.8,
    "kraken_spot": "PFExUSD",
    "mint": "XsAtbqkAP1HJxy7hFDeq7ok6yM43DQ9mQ1Rh861X8rw",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "Gwh9fPsX1qWATXy63vNaJnAFfwebWQtZaVmPko6ondo",
+   "ondo_decimals": 9
   },
   "PG": {
    "bybit": null,
    "jup_liq": 1479.18,
    "kraken_spot": "PGxUSD",
    "mint": "XsYdjDjNUygZ7yGKfQaB6TxLh2gC6RRjzLtLAGJrhzV",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "GZ8v4NdSG7CTRZqHMgNsTPRULeVi8CpdWd9wZY8ondo",
+   "ondo_decimals": 9
   },
   "PL": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "PLxUSD",
    "mint": "XsMJtFbb8BwzQtck3oRXyAfs7SAPRuTXnSEDNd7BAVz",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "PLTR": {
    "bybit": null,
    "jup_liq": 32479.12,
    "kraken_spot": "PLTRxUSD",
    "mint": "XsoBhf2ufR8fTyNSjqfU71DYGaE6Z3SUGAidpzriAA4",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "HfsnTS5qtdStwec9DfBrunRqnAMYMMz1kjv9Hu9ondo",
+   "ondo_decimals": 9
   },
   "PM": {
    "bybit": null,
-   "jup_liq": 0.0,
+   "jup_liq": 0,
    "kraken_spot": "PMxUSD",
    "mint": "Xsba6tUnSjDae2VcopDB6FGGDaxRrewFCDa5hKn5vT3",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "PPLT": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "PPLTxUSD",
    "mint": "Xst6eFD4YT6sz9RLMysN9SyvaZWtraSdVJQGu5ZkAme",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "DwRtkbsaQMGAS3oMeEGYh6M5vH4X9WECsQgqHjAondo",
+   "ondo_decimals": 9
   },
   "PWR": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "PWRxUSD",
    "mint": "XsLR2VCGNzYVLfJGEwwNZsRYDZBGyBnoQH5rPGvwodA",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "f1yQz2fo7S24NqrsfaWDkmQ8xoa8yU72c9rEEBdondo",
+   "ondo_decimals": 9
   },
   "PYPL": {
    "bybit": null,
    "jup_liq": 1.53,
    "kraken_spot": "PYPLxUSD",
    "mint": "XshWQWYVp5ff8CrAEsGmLVKD47nBWi3Ygn5v8wXK27G",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "hM7B3UQTTR81mS27SxDDPzBbjejmo8fnpFjzgv9ondo",
+   "ondo_decimals": 9
   },
   "QQQ": {
    "bybit": null,
    "jup_liq": 1687269.35,
    "kraken_spot": "QQQxUSD",
    "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
-   "perp": "PF_QQQXUSD"
+   "perp": "PF_QQQXUSD",
+   "ondo_mint": "HrYNm6jTQ71LoFphjVKBTdAE4uja7WsmLG8VxB8ondo",
+   "ondo_decimals": 9
   },
   "RBLX": {
    "bybit": null,
    "jup_liq": 0.33,
    "kraken_spot": "RBLXxUSD",
    "mint": "Xss5RAku5EH6UViFdvW7ss9xQjwQLsrs2opPMhb3k43",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "RCAT": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "RCATxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "RIOT": {
    "bybit": null,
    "jup_liq": 0.03,
    "kraken_spot": "RIOTxUSD",
    "mint": "Xs31mE5EiqjSHEaiX9QDKCN6NvSGCqpJ6f1FNq2wri5",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "i6f3DvZBuLpnGSqS8x6WPeStJ7jNe5KewD6afD5ondo",
+   "ondo_decimals": 9
   },
   "SATA": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "SATAxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "SBET": {
    "bybit": null,
    "jup_liq": 0.02,
    "kraken_spot": "SBETxUSD",
    "mint": "XsEoih2x6nZuUjFwzGoba6MFmtzCkzW2c4YAm6baQbq",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "iLDu2jjp2i3Uqc2Vm7K7GLiUj3hR4Un49MtD7c4ondo",
+   "ondo_decimals": 9
   },
   "SCHF": {
    "bybit": null,
@@ -859,203 +1099,261 @@
    "jup_liq": 627.33,
    "kraken_spot": "SKHYxUSD",
    "mint": "XsnhgGRQwhExfS2bmWzR6EYddKGPRGDEjeJsatkmKqU",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "Huyb2fyDDjSuDKCRWsN9ci2rmcgPo6NFiLbx9ZDondo",
+   "ondo_decimals": 9
   },
   "SLMT": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": null,
    "mint": "XsPHkGBbztHCCe1RMhiAs7CxVqoghmyd6zDUfrbfVWG",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "SLV": {
    "bybit": null,
    "jup_liq": 28.5,
    "kraken_spot": "SLVxUSD",
    "mint": "XsxAd6okt8y1RRK6gNg7iJaqiWNiq5Md5EDf3ZrF2dm",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "iy11ytbSGcUnrjE6Lfv78TFqxKyUESfku1FugS9ondo",
+   "ondo_decimals": 9
   },
   "SMCI": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "SMCIxUSD",
    "mint": "XsMxAoJP47FQGLsVUvSS2QfBaHdNsd7DRU6nWRL8RSa",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "jLca79XzcewRuBZyaJxVxuKpUHcEix1X4CP1RP9ondo",
+   "ondo_decimals": 9
   },
   "SMH": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "SMHxUSD",
    "mint": "XstuBvLo7soZzj3beCCPonHpR3eUfPNSeQzw35Swons",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "SMR": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "SMRxUSD",
    "mint": "XsrwdnwLHjVnyy7fgE2Pdwjp3czEm73jPjkSC5xzUBw",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "SNDK": {
    "bybit": null,
    "jup_liq": 169.62,
    "kraken_spot": "SNDKxUSD",
    "mint": "Xswbpc8UqU6e1j9QZEWCjBMjyvz4twqD7PCy6j2e7jj",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "EJmUVvDqAdfH5zEohkdS4234bi3c6iunqEMobjmondo",
+   "ondo_decimals": 9
   },
   "SOXL": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "SOXLxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "SOXX": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "SOXXxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": "EN5pHc1LccUSojxb7kkyQi7v7iJN5RpDq6qz3DHondo",
+   "ondo_decimals": 9
   },
   "SPCE": {
    "bybit": null,
    "jup_liq": 0.15,
    "kraken_spot": "SPCExUSD",
    "mint": "Xsgrm4D6VBTfDx5bs7GNdjtmWDgZ8V79r3YpsYwf5py",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "SPCX": {
    "bybit": "SPCXXUSDT",
    "jup_liq": 71215.94,
    "kraken_spot": "SPCXxUSD",
    "mint": "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8",
-   "perp": "PF_SPCXXUSD"
+   "perp": "PF_SPCXXUSD",
+   "ondo_mint": "wzAyQTorWyoVXuJKj2x8EqKEGJpS13z6EWE9z5Aondo",
+   "ondo_decimals": 9
   },
   "SPY": {
    "bybit": null,
    "jup_liq": 2269905.49,
    "kraken_spot": "SPYxUSD",
    "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
-   "perp": "PF_SPYXUSD"
+   "perp": "PF_SPYXUSD",
+   "ondo_mint": "k18WJUULWheRkSpSquYGdNNmtuE2Vbw1hpuUi92ondo",
+   "ondo_decimals": 9
   },
   "STRC": {
    "bybit": null,
    "jup_liq": 61698.18,
    "kraken_spot": "STRCxUSD",
    "mint": "Xs78JED6PFZxWc2wCEPspZW9kL3Se5J7L5TChKgsidH",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "y6kSRF4i9tfMMjZziPHtQE1PeUS6bWEHTzZMFgXondo",
+   "ondo_decimals": 9
   },
   "STRK": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": null,
    "mint": "XsaQGz41BEQkS9xAB44uvUtuXcdLJAXEU1dogEzWMZ8",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "TBLL": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "TBLLxUSD",
    "mint": "XsqBC5tcVQLYt8wqGCHRnAUUecbRYXoJCReD6w7QEKp",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "TER": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "TERxUSD",
    "mint": "Xsbe4fwmjVQEWEPkzfyxqNdPUUK7X9dKfTJrZdDbNgx",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "TMO": {
    "bybit": null,
    "jup_liq": 8.18,
    "kraken_spot": "TMOxUSD",
    "mint": "Xs8drBWy3Sd5QY3aifG9kt9KFs2K3PGZmx7jWrsrk57",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "T699bgtXQw4CJ59rQ4VzLsupVQUzoL5RmuhHnKrondo",
+   "ondo_decimals": 9
   },
   "TMUS": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "TMUSxUSD",
    "mint": "XswCi2U1G6Ppbw1QhG45yKb8UKuR1FKLJrquv2FZSD4",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "pDY4GPJfZcNETPG7myXeafQfgJqqVkn81bMYDyfondo",
+   "ondo_decimals": 9
   },
   "TONX": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "TONXxUSD",
    "mint": "XscE4GUcsYhcyZu5ATiGUMmhxYa1D5fwbpJw4K6K4dp",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "TQQQ": {
    "bybit": null,
    "jup_liq": 906.78,
    "kraken_spot": "TQQQxUSD",
    "mint": "XsjQP3iMAaQ3kQScQKthQpx9ALRbjKAjQtHg6TFomoc",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "14W1itEkV7k1W819mLSknFTaMmkCtPokbF2tRkPUondo",
+   "ondo_decimals": 9
   },
   "TSLA": {
    "bybit": "TSLAXUSDT",
    "jup_liq": 1358126.2,
    "kraken_spot": "TSLAxUSD",
    "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
-   "perp": "PF_TSLAXUSD"
+   "perp": "PF_TSLAXUSD",
+   "ondo_mint": "KeGv7bsfR4MheC1CkmnAVceoApjrkvBhHYjWb67ondo",
+   "ondo_decimals": 9
   },
   "TSM": {
    "bybit": null,
    "jup_liq": 985.4,
    "kraken_spot": "TSMxUSD",
    "mint": "XsafvsGtzFqqHgTnA3aPC83EAMkacU5mcGtcSayhpVV",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "keybg184d4vyXeQdFqs4o99YsMg7xBthxTJ6Ky3ondo",
+   "ondo_decimals": 9
   },
   "UBER": {
    "bybit": null,
    "jup_liq": 66.45,
    "kraken_spot": "UBERxUSD",
    "mint": "XsAsZLF4MmsvS1sDxRMrUz7REjHfwbC9UAMXSRBqgEB",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "KJNeFW3kk3ycPjXpC6cbuyckjeYHacc2ekhtAi5ondo",
+   "ondo_decimals": 9
   },
   "UNH": {
    "bybit": null,
    "jup_liq": 8348.4,
    "kraken_spot": "UNHxUSD",
    "mint": "XszvaiXGPwvk2nwb3o9C1CX4K6zH8sez11E6uyup6fe",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "kPBGL8vAwKN3UGmr9cjkM2dU79SC3nzTC9yu7F8ondo",
+   "ondo_decimals": 9
   },
   "URA": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "URAxUSD",
    "mint": "Xsq9sEQjYiUTSZ55RrbHAzVfz8HotwFGrqgxkgiv4LB",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "EvzskrQ3vUUkiMGG1DzfSDyG6H2WCMy3v9G8fzzondo",
+   "ondo_decimals": 9
   },
   "USAR": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "USARxUSD",
    "mint": "XsJJneENiaBPqqcdK1gMsfwi9cbw111azigzRYHoctX",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "USPX": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "USPXxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "UUUU": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "UUUUxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "V": {
    "bybit": null,
    "jup_liq": 2571.8,
    "kraken_spot": "VxUSD",
    "mint": "XsqgsbXwWogGJsNcVZ3TyVouy2MbTkfCFhCGGGcQZ2p",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "kxEW4oJL75K37VeXaZF1ynbHQATQwhECQKN1374ondo",
+   "ondo_decimals": 9
   },
   "VCX": {
    "bybit": null,
@@ -1069,112 +1367,144 @@
    "jup_liq": 0.09,
    "kraken_spot": "VGKxUSD",
    "mint": "XsosCAu1L8Ebpr4SdBDV1EboYDRTWCH8j79UnHYzvbN",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "VIDA": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "VIDAxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "VOO": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "VOOxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "VRT": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "VRTxUSD",
    "mint": "XsLUiVEwYeoneKpgR1C2Q4DBUZhX4xDktSCfQqq8zmn",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "MkN2TZSYTFBdMRLf9EVcfhstTwnazH8knd9hpepondo",
+   "ondo_decimals": 9
   },
   "VT": {
    "bybit": null,
    "jup_liq": 132.53,
    "kraken_spot": "VTxUSD",
    "mint": "XsEdDDTcVGJU6nvdRdVnj53eKTrsCkvtrVfXGmUK68V",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "VTI": {
    "bybit": null,
    "jup_liq": 750.59,
    "kraken_spot": "VTIxUSD",
    "mint": "XsssYEQjzxBCFgvYFFNuhJFBeHNdLWYeUSP8F45cDr9",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "jCCU4GwukjNxAXJowG2S4KCrr5g6YyUB61WHYvGondo",
+   "ondo_decimals": 9
   },
   "VUG": {
    "bybit": null,
    "jup_liq": 1.26,
    "kraken_spot": "VUGxUSD",
    "mint": "XsNVBwVGqtDqmA2Waoiux5mfykH8nepLK74z3ZoQWK2",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "VXUS": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "VXUSxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "WBD": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "WBDxUSD",
    "mint": "XsZUSqxAXKJkEimvD4CoVvEb4WUC92TFgj5zRtBxFeL",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "WEN": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "WENxUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "WMT": {
    "bybit": null,
    "jup_liq": 533.84,
    "kraken_spot": null,
    "mint": "Xs151QeqTCiuKtinzfRATnUESM2xTU6V9Wy8Vy538ci",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "LZddqAqKqJW9oMZSjTxCUmbmzBRQtv9gMkD9hZ3ondo",
+   "ondo_decimals": 9
   },
   "WULF": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "WULFxUSD",
    "mint": "XsuwUbQSzCJN2wZabD1Gxf1MER2Ypa7hMzVMYB2WawJ",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "exYfSJt6Fgfhfnp3bAD4roYy97hLF9npjYaLyEXondo",
+   "ondo_decimals": 9
   },
   "XLE": {
    "bybit": null,
    "jup_liq": 370.2,
    "kraken_spot": "XLExUSD",
    "mint": "Xs54CrhmpVp6uxZXwgSTegrRH2kShh88XFPzgf4BExu",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "XOM": {
    "bybit": null,
    "jup_liq": 3954.41,
    "kraken_spot": "XOMxUSD",
    "mint": "XsaHND8sHyfMfsWPj6kSdd5VwvCayZvjYgKmmcNL5qh",
-   "perp": null
+   "perp": null,
+   "ondo_mint": "qCYD74QnXzd9pzv6pGHQKJVwoibL6sNcPQDnpDiondo",
+   "ondo_decimals": 9
   },
   "XOP": {
    "bybit": null,
    "jup_liq": 0,
    "kraken_spot": "XOPxUSD",
    "mint": "XsAk6BoV4kBXUM6WXodKyM21CN92G9jArwAzFvbh3LX",
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   },
   "YLDE": {
    "bybit": null,
    "jup_liq": null,
    "kraken_spot": "YLDExUSD",
    "mint": null,
-   "perp": null
+   "perp": null,
+   "ondo_mint": null,
+   "ondo_decimals": null
   }
  },
  "note": "regenerate with discover.py; 'mint' is the Jupiter/Solana token, others are venue symbols",

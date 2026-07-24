@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { SpreadTable } from '@/components/SpreadTable'
 import type { View } from '@/components/SpreadTable'
 import { getSnapshot } from '@/lib/snapshot.fn'
-import type { Health, Snapshot } from '@/lib/snapshot'
+import { CLIP_SIZES, DEFAULT_CLIP } from '@/lib/clips'
+import type { Health, Snapshot, VenueStatus } from '@/lib/snapshot'
 
 export const Route = createFileRoute('/')({ component: Home })
 
@@ -87,11 +88,11 @@ function ConnectionBanner({
 const HELP_VIEWS: Array<{ label: string; body: string }> = [
   {
     label: 'Spread',
-    body: 'Cross-venue tokenized arb: the same xStock priced apart on Kraken / Bybit / Jupiter. EXEC is what crossing both books actually pays (buy ask, sell bid) — SPREAD is the optimistic mid gap. Cross-venue, so it carries transfer risk between legs.',
+    body: 'Cross-venue tokenized arb: the same xStock priced apart on Kraken / Bybit / Jupiter. NET is the headline — executable at the selected clip size (order books walked, real Jupiter swap quote), net of taker fees. EXEC is the top-of-book gross number for context.',
   },
   {
     label: 'NAV',
-    body: 'Token vs the real underlying share — every name with a NAV oracle, not just multi-venue ones. Not directly tradeable without Authorized Participant access; this is the redemption-arb lens.',
+    body: 'Token vs the real underlying share — and, where Ondo lists the same name, the executable version: ONDO shows a real Jupiter Ultra RFQ quote (deep, ~NAV), WNET the buy-cheap-wrapper / sell-rich-wrapper spread. Same wallet on Solana, no transfer leg — but wrappers are not fungible (issuer risk both sides, inventory rotation). RFQ is deepest in US market hours.',
   },
   {
     label: 'Funding',
@@ -154,9 +155,14 @@ function HelpPopover() {
               that flashes for a poll is a mirage.
             </p>
             <p>
-              All spreads are <span className="font-semibold text-zinc-100">gross of fees</span> —
-              figure ≈0.3–0.6% round-trip (two taker legs, plus any transfer) before a{' '}
-              <span className="text-amber-400">capturable</span> spread is net-positive.
+              <span className="text-amber-400">NET</span> already includes taker fees (config in{' '}
+              <span className="font-mono text-zinc-300">src/lib/depth.ts</span>) and real depth at
+              the selected clip. It assumes{' '}
+              <span className="font-semibold text-zinc-100">
+                pre-positioned inventory on both venues
+              </span>{' '}
+              — transfer/rebalance cost is not modeled. Only the top L1 candidates get
+              depth-refined (rate limits); the rest show <span className="text-zinc-300">—</span>.
             </p>
           </div>
         </div>
@@ -179,21 +185,22 @@ const HEALTH_TEXT: Record<Health, string> = {
 }
 
 function VenueDots({ venues }: { venues: Snapshot['venues'] }) {
-  const items: Array<[string, string, Health]> = [
+  const items: Array<[string, string, VenueStatus]> = [
     ['K', 'Kraken spot', venues.kraken],
     ['B', 'Bybit spot', venues.bybit],
     ['J', 'Jupiter DEX', venues.jupiter],
     ['P', 'Kraken perps', venues.perps],
+    ['bP', 'Bybit perps', venues.bybitPerps],
   ]
   return (
     <span className="inline-flex items-center gap-2">
-      {items.map(([k, name, h]) => (
+      {items.map(([k, name, v]) => (
         <span
           key={k}
-          title={`${name}: ${HEALTH_TEXT[h]}`}
+          title={`${name}: ${HEALTH_TEXT[v.health]} · ${v.mode === 'ws' ? 'live stream' : 'REST'}`}
           className="inline-flex cursor-help items-center gap-1 text-[11px] text-zinc-500"
         >
-          <span className={`inline-block h-1.5 w-1.5 rounded-full ${HEALTH_DOT[h]}`} />
+          <span className={`inline-block h-1.5 w-1.5 rounded-full ${HEALTH_DOT[v.health]}`} />
           {k}
         </span>
       ))}
@@ -222,6 +229,7 @@ function Stat({
 
 function Home() {
   const [view, setView] = useState<View>('spread')
+  const [clip, setClip] = useState(DEFAULT_CLIP)
   const q = useQuery({
     queryKey: ['snapshot'],
     queryFn: () => getSnapshot(),
@@ -276,6 +284,12 @@ function Home() {
               tone={s.carries > 0 ? 'text-cyan-400' : 'text-zinc-500'}
               help="Perp funding ≥10%/yr (annualized)"
             />
+            <Stat
+              label="wraps"
+              value={s.wraps}
+              tone={s.wraps > 0 ? 'text-amber-400' : 'text-zinc-500'}
+              help="xStock↔Ondo wrapper spreads net-positive at $5k (all-in quotes)"
+            />
           </div>
         )}
       </header>
@@ -299,10 +313,30 @@ function Home() {
           </button>
         ))}
         <HelpPopover />
+        {(view === 'spread' || view === 'all') && (
+          <div className="ml-2 flex items-center gap-1" role="group" aria-label="NET clip size">
+            <span className="mr-1 text-xs text-zinc-600">clip</span>
+            {CLIP_SIZES.map((s) => (
+              <button
+                key={s}
+                onClick={() => setClip(s)}
+                aria-pressed={clip === s}
+                title={`Show NET at $${s.toLocaleString('en-US')} notional`}
+                className={`cursor-pointer rounded-md px-2 py-1 text-xs font-medium transition-colors select-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none ${
+                  clip === s
+                    ? 'bg-zinc-100 text-zinc-900'
+                    : 'bg-zinc-800/60 text-zinc-400 hover:bg-zinc-700/60'
+                }`}
+              >
+                ${s / 1000}k
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {q.data ? (
-        <SpreadTable rows={q.data.rows} view={view} />
+        <SpreadTable rows={q.data.rows} view={view} clip={clip} />
       ) : (
         <div className="rounded-lg border border-zinc-800 px-4 py-16 text-center text-zinc-500">
           {q.isError ? 'could not load snapshot' : 'loading live prices…'}
@@ -311,8 +345,11 @@ function Home() {
 
       <footer className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-zinc-600">
         <span>
-          <span className="text-amber-400">EXEC</span> = buy ask / sell bid; capturable ≥0.5% &amp;
-          both legs ≥$25k/24h
+          <span className="text-amber-400">NET</span> = depth-walked exec at clip, after taker
+          fees; capturable = NET &gt; 0 at $5k · assumes inventory both sides
+        </span>
+        <span>
+          <span className="text-zinc-400">EXEC</span> = top-of-book, gross
         </span>
         <span>
           <span className="text-cyan-400">FUND/yr</span> perp carry ≥10%/yr
@@ -322,10 +359,11 @@ function Home() {
           <span className="text-zinc-300">?</span> sources disagree ·{' '}
           <span className="text-zinc-300">*</span> stale (market closed)
         </span>
-        <span>route K&gt;B = buy Kraken / sell Bybit · polls every 8s</span>
         <span>
-          gross of fees — figure ≈0.3–0.6% round-trip (two taker legs + transfer) before net
+          <span className="text-amber-400">WNET</span> = xStock↔Ondo RFQ at $5k, all-in quotes,
+          same-wallet
         </span>
+        <span>route K&gt;B = buy Kraken / sell Bybit · polls every 8s</span>
       </footer>
     </div>
   )

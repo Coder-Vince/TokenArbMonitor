@@ -8,6 +8,7 @@ const sig = (o: Partial<SignalRow>): SignalRow => ({
   spread_route: null,
   funding_carry: false,
   funding_pct_yr: null,
+  wrap: null,
   ...o,
 })
 
@@ -46,6 +47,23 @@ describe('carry streaks', () => {
 
     out = trackSignals([sig({ funding_carry: true, funding_pct_yr: -20 })], 17_000, state)
     expect(out.get('TESTx')!.carry_since).toBe(17_000) // sign flip = new trade
+  })
+})
+
+describe('wrap streaks', () => {
+  it('starts on net>0, holds, restarts on direction flip, clears when net ≤ 0', () => {
+    const state: SignalState = new Map()
+    let out = trackSignals([sig({ wrap: { route: 'x>on', net_pct: 0.4 } })], 1_000, state)
+    expect(out.get('TESTx')!.wrap_since).toBe(1_000)
+
+    out = trackSignals([sig({ wrap: { route: 'x>on', net_pct: 0.2 } })], 9_000, state)
+    expect(out.get('TESTx')!.wrap_since).toBe(1_000) // held across magnitude change
+
+    out = trackSignals([sig({ wrap: { route: 'on>x', net_pct: 0.3 } })], 17_000, state)
+    expect(out.get('TESTx')!.wrap_since).toBe(17_000) // direction flip = new trade
+
+    out = trackSignals([sig({ wrap: { route: 'on>x', net_pct: -0.1 } })], 25_000, state)
+    expect(out.get('TESTx')!.wrap_since).toBeNull() // net went negative
   })
 })
 

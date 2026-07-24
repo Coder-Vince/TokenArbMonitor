@@ -11,6 +11,7 @@ export type SignalRow = {
   spread_route: string | null
   funding_carry: boolean
   funding_pct_yr: number | null
+  wrap: { route: string; net_pct: number | null } | null
 }
 
 type Entry = {
@@ -18,10 +19,16 @@ type Entry = {
   route?: string
   carrySince?: number
   carrySign?: 1 | -1
+  wrapSince?: number
+  wrapRoute?: string
 }
 export type SignalState = Map<string, Entry>
 
-export type Streaks = { capturable_since: number | null; carry_since: number | null }
+export type Streaks = {
+  capturable_since: number | null
+  carry_since: number | null
+  wrap_since: number | null
+}
 
 export function trackSignals(
   rows: SignalRow[],
@@ -57,11 +64,24 @@ export function trackSignals(
       delete s.carrySign
     }
 
-    if (s.capturableSince != null || s.carrySince != null) state.set(r.name, s)
+    // wrap: net-positive xStock↔Ondo spread; a flipped direction restarts
+    if (r.wrap && r.wrap.net_pct != null && r.wrap.net_pct > 0) {
+      if (s.wrapSince == null || s.wrapRoute !== r.wrap.route) {
+        s.wrapSince = nowMs
+        s.wrapRoute = r.wrap.route
+      }
+    } else {
+      delete s.wrapSince
+      delete s.wrapRoute
+    }
+
+    if (s.capturableSince != null || s.carrySince != null || s.wrapSince != null)
+      state.set(r.name, s)
     else state.delete(r.name)
     out.set(r.name, {
       capturable_since: s.capturableSince ?? null,
       carry_since: s.carrySince ?? null,
+      wrap_since: s.wrapSince ?? null,
     })
   }
   // names that vanished from the snapshot lose their streaks

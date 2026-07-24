@@ -2,6 +2,9 @@
 // Fetches 4 venues + NAV, computes cross-venue spread / funding / NAV drift.
 // Runs only in the server (API route) — no CORS, UA header works.
 import universeData from '@/data/universe.json'
+import { CLIP_SIZES, DEFAULT_CLIP } from './clips'
+import { bybitFundingYrPct, isSameStock, quotesFromLegs, TAKER_FEE_PCT, walkBook } from './exec'
+import { bookLevels } from './feed/book'
 
 // ---- constants (mirror monitor.py) ----
 const SANE_DEV = 0.08 // spot price >8% off median = bad data, dropped from spread
@@ -21,13 +24,34 @@ export type UnivEntry = {
   jup_liq: number | null
   bybit: string | null
   perp: string | null
+  // Ondo Global Markets leg (merged in by scripts/discover-ondo.mjs; absent
+  // until that has been run against a fresh universe.json)
+  ondo_mint?: string | null
+  ondo_decimals?: number | null
 }
-const NAMES = (universeData as { names: Record<string, UnivEntry> }).names
+export const NAMES = (universeData as { names: Record<string, UnivEntry> }).names
 
 // Per-venue fetch health, surfaced in the header. 'partial' = some chunks of a
 // chunked fetch failed; 'down' = everything failed or zero rows parsed (geo-
 // blocks sometimes return 200 with an empty list, so empty counts as down).
 export type Health = 'ok' | 'partial' | 'down'
+// mode: 'ws' = built from the live WebSocket feed; 'rest' = REST fallback/primary.
+export type VenueStatus = { health: Health; mode: 'ws' | 'rest' }
+
+// Stage-2 depth refinement (computed in depth.ts for top candidates only):
+// executable spread at a clip size, gross (exec) and net of taker fees (net).
+export type SizeQuote = { size: number; exec_pct: number | null; net_pct: number | null }
+export type Refined = { at: number; quotes: SizeQuote[] }
+
+// Wrapper arb (xStock vs Ondo RFQ, same wallet on Solana), quoted at
+// DEFAULT_CLIP only — Ultra API rate limits forbid more. route 'x>on' = buy
+// xStock AMM / sell Ondo RFQ; 'on>x' the reverse. ondo_px = RFQ-implied price.
+export type Wrap = {
+  at: number
+  route: 'x>on' | 'on>x'
+  ondo_px: number
+  net_pct: number | null
+}
 
 export type Row = {
   name: string
@@ -55,12 +79,37 @@ export type Row = {
   capturable: boolean
   nav_mark: '' | ' ' | '=' | '?' | '*'
   funding_carry: boolean
+  refined: Refined | null
+  wrap: Wrap | null
+  // Bybit stock perp leg (WS-only; null when the feed is cold or the plain-
+  // ticker symbol failed the same-stock price validation)
+  bybit_perp_mark: number | null
+  bybit_funding_pct_yr: number | null
+  bybit_basis_pct: number | null
 }
+
+// Minimal structural shape of the Bybit perp feed (defined here, not imported
+// from feed/, to keep this module cycle-free; feed's map is compatible).
+export type BybitPerpMap = Record<
+  string,
+  {
+    mark: number | null
+    index: number | null
+    fundingRate: number | null
+    fundingIntervalMin: number | null
+  }
+>
 
 export type Snapshot = {
   ts: string
   rows: Row[]
-  venues: { kraken: Health; bybit: Health; jupiter: Health; perps: Health }
+  venues: {
+    kraken: VenueStatus
+    bybit: VenueStatus
+    jupiter: VenueStatus
+    perps: VenueStatus
+    bybitPerps: VenueStatus
+  }
   stats: { names: number; logged: number; capturable: number; carries: number }
 }
 
@@ -75,11 +124,14 @@ function chunk<T>(xs: T[], n: number): T[][] {
   for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n))
   return out
 }
-async function getJson(url: string): Promise<any> {
+export async function getJson(url: string, headers?: Record<string, string>): Promise<any> {
   const ctrl = new AbortController()
   const t = setTimeout(() => ctrl.abort(), 15_000)
   try {
-    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: ctrl.signal })
+    const res = await fetch(url, {
+      headers: { 'User-Agent': UA, ...headers },
+      signal: ctrl.signal,
+    })
     // A geo-block (403/451) or outage must throw, never parse as data.
     if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`)
     return await res.json()
@@ -87,6 +139,13 @@ async function getJson(url: string): Promise<any> {
     clearTimeout(t)
   }
 }
+
+// Jupiter host: lite tier by default; set JUP_API_KEY to use the keyed host
+// with higher rate limits (matters most for the Ultra/RFQ endpoint).
+export const JUP_BASE = process.env.JUP_API_KEY ? 'https://api.jup.ag' : 'https://lite-api.jup.ag'
+export const JUP_HEADERS: Record<string, string> | undefined = process.env.JUP_API_KEY
+  ? { 'x-api-key': process.env.JUP_API_KEY }
+  : undefined
 
 type Fetched<T> = { data: T; health: Health }
 function healthOf(failedChunks: number, totalChunks: number, rows: number): Health {
@@ -146,7 +205,7 @@ async function fetchJupiter(mints: string[]): Promise<Fetched<Jup>> {
   await Promise.all(
     groups.map(async (grp) => {
       try {
-        const d = await getJson(`https://lite-api.jup.ag/price/v3?ids=${grp.join(',')}`)
+        const d = await getJson(`${JUP_BASE}/price/v3?ids=${grp.join(',')}`, JUP_HEADERS)
         for (const mint of Object.keys(d ?? {})) {
           const v = d[mint]
           if (!v) continue
@@ -187,21 +246,26 @@ async function fetchPerps(): Promise<Fetched<Perps>> {
 }
 
 // ---- the snapshot ----
-export async function computeSnapshot(): Promise<Snapshot> {
+// feed (optional) = live WS state from src/lib/feed; venues covered by a fresh
+// feed skip their REST fetch entirely. No feed / stale feed → REST fallback.
+export async function computeSnapshot(feed?: import('./feed').FeedRead): Promise<Snapshot> {
   const entries = Object.entries(NAMES)
   const kpairs = entries.map(([, e]) => e.kraken_spot).filter((x): x is string => !!x)
   const mints = entries.map(([, e]) => e.mint).filter((x): x is string => !!x)
 
   const [kf, bf, jf, pf] = await Promise.all([
-    fetchKrakenSpot(kpairs),
-    fetchBybit(),
+    feed?.kraken ? null : fetchKrakenSpot(kpairs),
+    feed?.bybit ? null : fetchBybit(),
     fetchJupiter(mints),
     fetchPerps(),
   ])
 
+  const kd = feed?.kraken ?? kf!.data
+  const bd = feed?.bybit ?? bf!.data
   const now = Date.now()
   const ts = new Date(now).toISOString().replace(/\.\d+Z$/, 'Z')
-  const rows = buildRows(entries, kf.data, bf.data, jf.data, pf.data, now)
+  const rows = buildRows(entries, kd, bd, jf.data, pf.data, now, feed?.bybitPerps ?? {})
+  if (feed?.books) decorateBookNet(rows, feed.books)
 
   const logged = rows.filter(
     (r) =>
@@ -209,16 +273,51 @@ export async function computeSnapshot(): Promise<Snapshot> {
       (r.perp_mark != null && r.spots >= 1) ||
       (r.has_nav && r.spots >= 1),
   )
+  const hasBybitPerps = Object.keys(feed?.bybitPerps ?? {}).length > 0
   return {
     ts,
     rows,
-    venues: { kraken: kf.health, bybit: bf.health, jupiter: jf.health, perps: pf.health },
+    venues: {
+      kraken: feed?.kraken ? { health: 'ok', mode: 'ws' } : { health: kf!.health, mode: 'rest' },
+      bybit: feed?.bybit ? { health: 'ok', mode: 'ws' } : { health: bf!.health, mode: 'rest' },
+      jupiter: { health: jf.health, mode: 'rest' },
+      perps: { health: pf.health, mode: 'rest' },
+      bybitPerps: { health: hasBybitPerps ? 'ok' : 'down', mode: 'ws' },
+    },
     stats: {
       names: rows.length,
       logged: logged.length,
       capturable: rows.filter((r) => r.capturable).length,
       carries: rows.filter((r) => r.funding_carry).length,
     },
+  }
+}
+
+// Full-universe NET for K↔B routes from the in-memory books — no candidate
+// rationing when the feeds are live. J-leg routes stay quote-rationed in
+// depth.ts (Jupiter has no book to hold).
+function decorateBookNet(
+  rows: Row[],
+  books: { K: Map<string, import('./feed/book').Book>; B: Map<string, import('./feed/book').Book> },
+) {
+  const now = Date.now()
+  for (const r of rows) {
+    if (!r.spread_route) continue
+    const buyV = r.spread_route[0]
+    const sellV = r.spread_route[2]
+    if (!((buyV === 'K' || buyV === 'B') && (sellV === 'K' || sellV === 'B'))) continue
+    const e = NAMES[r.name]
+    const bookFor = (v: string) =>
+      v === 'K' ? books.K.get(e.kraken_spot ?? '') : books.B.get(e.bybit ?? '')
+    const buyLevels = bookLevels(bookFor(buyV), 'buy')
+    const sellLevels = bookLevels(bookFor(sellV), 'sell')
+    if (!buyLevels || !sellLevels) continue
+    const at = (levels: import('./exec').Level[]) =>
+      Object.fromEntries(CLIP_SIZES.map((s) => [s, walkBook(levels, s)]))
+    const fee = (TAKER_FEE_PCT[buyV] ?? 0) + (TAKER_FEE_PCT[sellV] ?? 0)
+    r.refined = { at: now, quotes: quotesFromLegs(at(buyLevels), at(sellLevels), fee) }
+    const q = r.refined.quotes.find((x) => x.size === DEFAULT_CLIP)
+    r.capturable = q?.net_pct != null && q.net_pct > 0 && !r.thin
   }
 }
 
@@ -230,6 +329,7 @@ export function buildRows(
   jd: Jup,
   pd: Perps,
   now: number,
+  bp: BybitPerpMap = {},
 ): Row[] {
   const rows: Row[] = []
 
@@ -323,6 +423,23 @@ export function buildRows(
     const nav_xcheck_pct =
       nav != null && perp_index ? ((nav - perp_index) / perp_index) * 100 : null
 
+    // Bybit stock perp leg — plain-ticker symbols must pass the same-stock
+    // price check (vs Kraken perp index, NAV, or spot) or they're a crypto
+    // name collision and get dropped.
+    let bybit_perp_mark: number | null = null
+    let bybit_funding_pct_yr: number | null = null
+    let bybit_basis_pct: number | null = null
+    const bpt = bp[name]
+    if (bpt) {
+      const stockRef = perp_index ?? nav ?? (priceVals.length ? median(priceVals) : null)
+      if (isSameStock(bpt.mark, stockRef)) {
+        bybit_perp_mark = bpt.mark
+        bybit_funding_pct_yr = bybitFundingYrPct(bpt.fundingRate, bpt.fundingIntervalMin)
+        const bmid = prices.B ?? null
+        if (bpt.mark != null && bmid) bybit_basis_pct = ((bpt.mark - bmid) / bmid) * 100
+      }
+    }
+
     const legs =
       (e.kraken_spot ? 1 : 0) + (e.bybit ? 1 : 0) + (e.perp ? 1 : 0) + ('J' in spots ? 1 : 0)
 
@@ -364,6 +481,11 @@ export function buildRows(
       capturable,
       nav_mark,
       funding_carry,
+      refined: null, // stage-2 depth refinement fills this in for top candidates
+      wrap: null, // xStock↔Ondo refinement fills this in for top NAV gaps
+      bybit_perp_mark,
+      bybit_funding_pct_yr,
+      bybit_basis_pct,
     })
   }
 

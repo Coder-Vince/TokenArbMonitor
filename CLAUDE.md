@@ -24,12 +24,22 @@ One data path, entirely server-side compute, polled by the browser:
 ```
 browser (TanStack Query, polls every 8s from src/routes/index.tsx)
   └─ getSnapshot() server fn (src/lib/snapshot.fn.ts, ~8s module-level cache)
-       └─ computeSnapshot() (src/lib/snapshot.ts, server-only)
-            fetches Kraken / Bybit / Jupiter / Kraken-Futures + NAV,
-            applies liquidity / outlier / volume / NAV-crosscheck guards
+       └─ computeSnapshot(feed) (src/lib/snapshot.ts, server-only)
+            reads live WS state from src/lib/feed/ (REST fallback per venue),
+            fetches Jupiter + Kraken-Futures REST, applies the guards
 ```
 
-- `src/lib/snapshot.ts` is a **port of `TokenArb/monitor.py snapshot()`** — its threshold constants (SANE_DEV, MIN_VOL_USD, SPREAD_THR, …) mirror that file. `buildRows` is the pure, unit-tested half (fixtures in `snapshot.test.ts` pin the math). One **known divergence**: `capturable` gates on the executable spread (`exec_spread_pct`, buy-ask/sell-bid) instead of the mid gap — this should eventually be ported back to monitor.py. Any further semantic change should stay in sync with the Python side.
+### The feed layer (`src/lib/feed/`)
+- `book.ts` — pure book state machine (Kraken v2 + Bybit v5 snapshot/delta, seq-gap → resync); unit-tested. No checksum math on purpose: any anomaly resubscribes.
+- `kraken.ts` / `bybit.ts` — WS clients on the shared reconnecting wrapper (`client.ts`, native Node 22 WebSocket, zero deps). Kraken WS symbol = REST pair with `/` before `USD`.
+- `index.ts` — FeedManager singleton, **HMR-guarded via `globalThis`** (don't remove the guard: dev reloads would leak socket sets). `readFeeds()` returns `null` per venue when stale (>15s) → REST fallback in `computeSnapshot`.
+- **Bybit stock perps** trade under plain tickers (`TSLAUSDT`) that can collide with crypto names — every read is gated by `isSameStock` (5% price check vs Kraken index/NAV, `src/lib/exec.ts`). Bybit funding is **per-interval (usually 8h), not hourly like Kraken** — annualize via `bybitFundingYrPct` with the instruments-info `fundingInterval`; never assume hourly.
+- With feeds live, K↔B routes get full-universe book-based NET (`decorateBookNet` in snapshot.ts); `refineCandidates` then only handles J-leg routes and cold-feed fallback.
+- `src/lib/exec.ts` holds the pure execution math (walkBook, fees, validators) — it must stay import-free of the data layer to avoid cycles; `depth.ts` re-exports for compat.
+
+- `src/lib/snapshot.ts` began as a port of `TokenArb/monitor.py snapshot()`, but **this app is now the source of truth for signal semantics** (user decision, 2026-07) — the Python collector is legacy; do not constrain changes to match it. `buildRows` is the pure, unit-tested L1 half (fixtures in `snapshot.test.ts` pin the math).
+- `src/lib/depth.ts` is stage 2: for the top ~6 L1 candidates (20s TTL), it walks Kraken/Bybit order books and takes real Jupiter swap quotes to compute **NET-at-clip** (after taker fees — `TAKER_FEE_PCT` config lives here). `capturable` for refined rows = NET > 0 at `DEFAULT_CLIP` (`src/lib/clips.ts`); unrefined rows fall back to the L1 volume-gate definition. The candidate cap/TTL are sized to Jupiter's ~60 req/min lite tier and Kraken's ~1 req/s public limit — don't widen them casually.
+- **Wrapper arb (O-leg)**: `depth.ts` also quotes xStock↔Ondo via **Jupiter Ultra** (`/ultra/v1/order`) — the ONLY endpoint that prices Ondo mints (classic `swap/v1` returns TOKEN_NOT_TRADABLE; `price/v3` usdPrice for them is pool junk — never use it). **Ultra's lite-tier rate limit is the binding constraint** (a handful of calls/min): top-4 candidates, 60s TTL, 1.5s spacing, 429 → serve stale ≤300s. Don't widen caps without `JUP_API_KEY` (env; switches to `api.jup.ag` + `x-api-key`). Ondo mints/decimals come from `scripts/discover-ondo.mjs` (resumable; re-run after regenerating universe.json). Ondo tokens are 9 decimals, xStocks 8, USDC 6 — `effPrice` handles this; don't hardcode.
 - `src/lib/signals.ts` tracks signal streaks ("capturable for 12m") in a module-level Map owned by `snapshot.fn.ts` — resets on server restart/Fly sleep by design.
 - Views are **one table per arb type** (Spread / NAV / Funding / All), each with its own column set, row filter, and default sort in `SpreadTable.tsx` — they no longer mirror the CLI `--show` flags.
 - `src/lib/snapshot.fn.ts` is deliberately **not** named `*.server.ts`: that suffix is denied to the client, but a server fn must be importable by client code (it compiles to an RPC stub). Don't "fix" the filename.
