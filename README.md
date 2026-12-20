@@ -1,115 +1,93 @@
 # TokenArb Monitor
 
-A **live web dashboard** for watching tokenized-US-equity (xStock) arbitrage in the
-browser: prices tick live, opportunities light up.
+A live dashboard that shows where tokenized US stocks trade at different prices across venues, and whether the gap is still worth anything after fees and order-book depth.
 
-**Live at:** [token-arb-monitor.vercel.app](https://token-arb-monitor.vercel.app)
+**Live:** [token-arb-monitor.vercel.app](https://token-arb-monitor.vercel.app)
 
-Tokenized stocks trade on several crypto venues at once, and their prices drift apart.
-This dashboard shows where, by how much, and whether the gap survives fees and
-order-book depth.
+![TokenArb Monitor dashboard](docs/dashboard.png)
 
-Built **fully in TanStack Start + TanStack Table + TanStack Query**. Live-only, **no
-database** — it fetches a fresh snapshot, computes, renders, repeats.
+## Why this exists
+
+Tokenized stocks (xStocks) trade around the clock on several crypto venues at once: Kraken, Bybit and Jupiter on Solana. Their prices drift apart, from each other and from the underlying share.
+
+Checking that by hand means four screens and a calculator, and a gap seen on the mid price often disappears once you count fees and the size the book can absorb. I wanted one screen that answers three questions at a glance: where is the gap, how big is it at a real trade size, and has it lasted long enough to be real.
 
 ## What it shows
 
-Per xStock, across four 24/7 legs (Kraken spot · Bybit spot · Jupiter DEX · Kraken perp)
-plus a NAV reference:
+For each stock, across four legs that trade 24/7 (Kraken spot, Bybit spot, Jupiter DEX, Kraken perp) plus a reference to the underlying share:
 
-- **NET@clip** — the headline: executable spread at a selectable clip size
-  ($1k/$5k/$25k), computed from **walked order books** (Kraken, Bybit) and a
-  **real Jupiter swap quote**, net of taker fees (config in `src/lib/depth.ts`).
-  Amber = positive = actionable with inventory on both venues. `unfillable` =
-  the visible book can't absorb the clip. Only the top L1 candidates get refined
-  (API rate limits); the rest show `—`. *Capturable* = NET > 0 at $5k.
-- **SPREAD / EXEC** — context numbers: SPREAD is the mid gap (optimistic, All tab
-  only); **EXEC** is top-of-book buy-ask/sell-bid, gross of fees. Thin-book
-  mirages stay dimmed and tagged.
-- **FUND/yr** — perp funding annualized; **cyan** when it clears 10%/yr (carry).
-- **NAVΔ** — token vs underlying share (the AP redemption signal), with a mark:
-  `=` cross-confirmed (Jupiter NAV agrees with Kraken perp index), `?` sources disagree,
-  `*` stale (underlying market closed).
-- **ONDO / WNET** — the wrapper arb: where Ondo Global Markets lists the same
-  name on Solana, ONDO shows a **real Jupiter Ultra RFQ quote** (executable
-  ~NAV, deep in US market hours) and WNET the xStock↔Ondo spread at $5k —
-  same wallet, no transfer leg. Quoted only for the top NAV gaps (Ultra rate
-  limits are harsh). Wrappers aren't fungible: it's inventory rotation with
-  issuer risk on both sides.
-- **Signal durations** — tags show how long a signal has been continuously live
-  (`buy J/sell B · 12m`); a one-poll flash is a mirage, a 10-minute streak is real.
-- **Per-venue health dots** (K B J P) in the header — a geo-blocked or down venue
-  shows amber/rose instead of silently dropping legs.
-- **Stale-price guard** — a ⚠ next to a Jupiter price means that pool hasn't traded
-  for over two minutes (common outside US market hours); hover for the age.
-- Live price cells **flash** green/red on change; header shows a live dot + "updated Ns ago".
+| Column | What it tells you |
+|---|---|
+| **NET@clip** | The headline number: the spread you could execute at a chosen size ($1k, $5k or $25k), from walked order books and a real Jupiter swap quote, net of taker fees. Amber means positive. |
+| **SPREAD / EXEC** | Context: the gap on mid prices, and the gap at top of book before fees. Thin books are dimmed and tagged. |
+| **FUND/yr** | Perp funding, annualized. Cyan when it clears 10% a year (a carry trade). |
+| **NAVΔ** | Token price against the underlying share, with a mark for confirmed, disputed or stale. |
+| **ONDO / WNET** | The wrapper trade: the same stock issued by Ondo on Solana, quoted through Jupiter Ultra, and the spread against the xStock at $5k. |
+| **SIGNAL** | What the row suggests, and for how long the signal has been live. A one-poll flash is noise; a ten-minute streak is real. |
 
-**Views** — one table per arb type, **ordered by execution viability**:
-**Wrapper** (xStock ↔ Ondo, same wallet — the flagship) · **NAV** (token vs
-underlying, the AP lens) · **Carry** (spot-vs-perp funding on Kraken and Bybit,
-plus the K−B funding differential — perp vs perp, no transfers) · **All**
-(informational wide view; cross-venue spot spreads live only here — per-trade
-they're not viable, transfer latency kills them). Columns are sortable.
+Also on screen:
 
-## Architecture
+- **Venue health dots** in the header. A venue that is down or geo-blocked turns amber or red, so missing legs are never silent.
+- **Stale-price warnings.** A ⚠ next to a Jupiter price means that pool has not traded for over two minutes.
+- **Live cells** that flash green or red when a price changes.
+
+### Views
+
+One table per type of trade, ordered by how executable it is:
+
+1. **Wrapper:** xStock against Ondo, in the same wallet, with no transfer.
+2. **NAV:** token against the underlying share.
+3. **Carry:** spot against perp funding on Kraken and Bybit, and the funding difference between the two.
+4. **All:** the wide view. Cross-venue spot spreads appear only here, as information: transfer time makes them unworkable trade by trade.
+
+## How it is built
+
+TanStack Start, TanStack Query and TanStack Table, in TypeScript. There is no database: the server holds live market state in memory, computes a snapshot, and the browser polls it.
 
 ```
-browser (TanStack Query, polls 8s)
-  └─ getSnapshot() ── server fn ──► reads live in-memory market state
-                                          ▲
-        src/lib/feed/  WebSocket feeds ───┘   (REST fallback per venue)
-          Kraken WS v2: L2 books + tickers, full universe (~163 xStocks)
-          Bybit  WS v5: spot books + tickers, linear stock-perp tickers
-        src/lib/snapshot.ts: guards + per-name compute
-        src/lib/depth.ts: Jupiter swap quotes + Ondo Ultra RFQ (pull-only)
+browser (TanStack Query, polls every 8s)
+  └─ getSnapshot()  server function  ──►  live in-memory market state
+                                              ▲
+        src/lib/feed/   WebSocket feeds ──────┘   (REST fallback per venue)
+          Kraken WS v2: order books and tickers, about 163 xStocks
+          Bybit  WS v5: spot books and tickers, stock-perp tickers
+        src/lib/snapshot.ts   guards and per-stock computation
+        src/lib/depth.ts      Jupiter swap quotes and Ondo quotes
 ```
 
-- **CEX legs are live WebSocket streams** held server-side in memory — every
-  name has a walkable order book, so NET-at-clip covers the whole universe for
-  Kraken↔Bybit legs. If a feed drops, that venue falls back to REST (header
-  dot tooltip shows `live stream` vs `REST`).
-- **Bybit stock perps** (plain tickers like `TSLAUSDT`, discovered + validated
-  by a same-stock price check) add a second funding leg and the Kraken-vs-Bybit
-  funding differential (ΔFUND on the Carry tab).
-- Chain legs (Jupiter AMM, Ondo RFQ) are pull-only by nature — quote-rationed;
-  `JUP_API_KEY` lifts the limits.
-- An **~8s server-side cache** means N open tabs make one set of venue calls, not N.
-- No secrets required — all public market data.
+- **Exchange legs are live WebSocket streams** held on the server, so every stock has an order book that can be walked. If a stream drops, that venue falls back to REST.
+- **On-chain legs are quoted on demand** and rationed by Jupiter's rate limits. Only the best candidates are refined.
+- **An 8-second server cache** means many open tabs cause one set of venue calls.
+- **All data is public.** No secrets are needed to run it.
 
-## Run
+## Run it
 
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm test           # unit tests for the execution and signal math (vitest)
+npm test           # unit tests for the execution and signal maths (vitest)
 ```
 
-`npm run build` → production bundle. Universe config is `src/data/universe.json`
-(generated by a separate discovery script; when venues add listings, regenerate it,
-then re-run `node scripts/discover-ondo.mjs` to re-merge the Ondo mints). Optional:
-set `JUP_API_KEY` (Jupiter portal) to lift the lite-tier rate limits — matters most
-for the Ultra/RFQ quotes.
+`npm run build` produces the production bundle. Setting `JUP_API_KEY` (optional, from the Jupiter portal) lifts the rate limits on the on-chain quotes.
 
-## Files
+Venue APIs are geo-restricted: from some countries the app runs but shows partial data.
 
-- `src/lib/snapshot.ts` — server-only L1 venue fetchers + per-name compute
-  (`buildRows` is the pure, unit-tested half).
-- `src/lib/depth.ts` — stage-2 refinement: order-book walking (Kraken/Bybit
-  depth), real Jupiter swap quotes, taker-fee config, NET-at-clip. Top-6
-  candidates only, 20s TTL — sized to Jupiter's ~60 req/min lite tier.
-- `src/lib/feed/` — WebSocket clients and the order-book state machine (unit-tested).
-- `src/lib/clips.ts` — clip sizes shared by server refine + UI selector.
-- `src/lib/signals.ts` — signal streak tracking ("live for 12m"), pure & tested.
-- `src/lib/snapshot.fn.ts` — `getSnapshot` server function + 8s cache + streak state.
-  **Not** named `*.server.ts` on purpose: that suffix is denied to the client, but a
-  server fn must be importable by client code (it becomes an RPC stub).
-- `src/components/SpreadTable.tsx` — TanStack Table: per-view column sets, colors,
-  live-flash cells.
-- `src/routes/index.tsx` — the dashboard: query polling, header, tabs, venue dots.
-- `src/routes/__root.tsx` — `QueryClientProvider` in the shell.
+## Main files
+
+| File | Role |
+|---|---|
+| `src/lib/snapshot.ts` | Fetches each venue and computes every row. `buildRows` is the pure, unit-tested half. |
+| `src/lib/depth.ts` | Walks order books, takes Jupiter quotes, applies fees: the NET@clip figure. |
+| `src/lib/feed/` | WebSocket clients and the order-book state machine (unit-tested). |
+| `src/lib/signals.ts` | Tracks how long each signal has been live. |
+| `src/components/SpreadTable.tsx` | The table: columns per view, colours, live-flash cells. |
+| `src/routes/index.tsx` | The dashboard page: polling, header, tabs, venue dots. |
 
 ## Planned
 
-- **Paper-trading panel** — log each opportunity as if traded, at fully executable
-  prices, to measure how long opportunities last and whether they pay net of costs.
-- **More venues** — Hyperliquid's tokenized-stock listings.
+- **Paper-trading panel:** log each opportunity as if traded, at executable prices, to measure how long opportunities last and whether they pay after costs.
+- **More venues:** Hyperliquid's tokenized-stock listings.
+
+## Licence
+
+[AGPL-3.0](LICENSE)
